@@ -15,6 +15,15 @@
   "files": [
     "dist"
   ],
+  "prettier": {
+    "semi": true,
+    "singleQuote": true,
+    "tabWidth": 2,
+    "trailingComma": "es5",
+    "printWidth": 80,
+    "arrowParens": "always",
+    "endOfLine": "lf"
+  },
   "scripts": {
     "dev": "tsx src/index.ts",
     "build": "tsdown",
@@ -25,8 +34,7 @@
     "lint:fix": "eslint . --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
-    "prepare": "husky",
-    "precommit": "lint-staged"
+    "prepare": "husky"
   },
   "lint-staged": {
     "*.{js,ts,json,md}": [
@@ -46,21 +54,28 @@
   "license": "MIT",
   "packageManager": "pnpm@10.11.0",
   "dependencies": {
+    "cheerio": "^1.1.2",
     "commander": "^14.0.2",
-    "picocolors": "^1.1.1"
+    "http-mitm-proxy": "^1.1.0",
+    "node-id3": "^0.2.9",
+    "picocolors": "^1.1.1",
+    "user-agents": "^1.1.669"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.2",
     "@types/node": "^25.0.5",
+    "@types/user-agents": "^1.0.4",
     "eslint": "^9.39.2",
     "eslint-config-prettier": "^10.1.8",
     "husky": "^9.1.7",
+    "jiti": "^2.6.1",
     "lint-staged": "^16.2.7",
     "prettier": "^3.7.4",
     "tsdown": "0.19.0-beta.5",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.52.0",
+    "undici": "^7.18.2",
     "vitest": "^4.0.16"
   }
 }

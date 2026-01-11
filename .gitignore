@@ -32,3 +32,6 @@ coverage/
 .env
 .env.local
 .env.*.local
+
+# Proxy
+.http-mitm-proxy/
