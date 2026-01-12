@@ -1,5 +1,8 @@
 import net from 'node:net';
+import fs from 'node:fs';
+import path from 'node:path';
 import zlib from 'node:zlib';
+import { spawn } from 'node:child_process';
 import type { Duplex, Transform } from 'node:stream';
 import type http from 'node:http';
 import colors from 'picocolors';
@@ -11,6 +14,9 @@ import { createLogger, type Logger } from '../utils/logger';
 const DEFAULT_PORT = 9163;
 const DEFAULT_HOST = '0.0.0.0';
 const MAX_PORT_RETRIES = 10;
+
+export const PID_FILE = 'ncm-memories.pid';
+const DAEMON_ENV_VAR = 'NCM_MEMORIES_DAEMON';
 
 const TARGET_HOSTS = [
   'interface.music.163.com',
@@ -24,6 +30,7 @@ export interface RunOptions {
   outputDir?: string;
   logLevel?: string;
   logFile?: string;
+  daemon?: boolean;
 }
 
 function parsePort(value: string | undefined): number | undefined {
@@ -120,11 +127,88 @@ function getDecompressor(encoding: string | undefined): Transform | null {
   return null;
 }
 
+export function getPidFilePath(): string {
+  return path.join(process.cwd(), PID_FILE);
+}
+
+function writePidFile(): void {
+  fs.writeFileSync(getPidFilePath(), String(process.pid), 'utf-8');
+}
+
+function removePidFile(): void {
+  try {
+    fs.unlinkSync(getPidFilePath());
+  } catch {
+    /* ignore */
+  }
+}
+
+function setupProcessCleanup(logger: Logger): void {
+  const cleanup = () => removePidFile();
+
+  process.on('exit', cleanup);
+  process.on('SIGINT', () => {
+    logger.info('收到 SIGINT 信号，正在停止...');
+    cleanup();
+    process.exit(0);
+  });
+  process.on('SIGTERM', () => {
+    logger.info('收到 SIGTERM 信号，正在停止...');
+    cleanup();
+    process.exit(0);
+  });
+}
+
+function isDaemonChild(): boolean {
+  return process.env[DAEMON_ENV_VAR] === '1';
+}
+
+function spawnDaemon(options: RunOptions): void {
+  const cwd = options.outputDir ?? process.cwd();
+  const args = process.argv
+    .slice(2)
+    .filter((arg) => arg !== '--daemon' && arg !== '-d');
+  const scriptPath = process.argv[1];
+
+  const isTypeScript =
+    scriptPath.endsWith('.ts') || scriptPath.endsWith('.mts');
+
+  const spawnArgs = isTypeScript
+    ? ['--import', 'tsx', scriptPath, ...args]
+    : [scriptPath, ...args];
+
+  const child = spawn(process.execPath, spawnArgs, {
+    detached: true,
+    stdio: 'ignore',
+    env: {
+      ...process.env,
+      [DAEMON_ENV_VAR]: '1',
+    },
+    cwd,
+  });
+
+  child.unref();
+
+  console.log(`${colors.green('✔')} 代理服务器已在后台启动，PID: ${child.pid}`);
+}
+
 export async function run(options: RunOptions = {}) {
+  if (options.daemon && !isDaemonChild()) {
+    spawnDaemon(options);
+    return null;
+  }
+
   const logger = createLogger({
     level: options.logLevel,
     logFile: options.logFile,
   });
+
+  if (isDaemonChild()) {
+    writePidFile();
+    setupProcessCleanup(logger);
+    logger.info(`代理服务器以后台模式启动，PID: ${process.pid}`);
+  }
+
   const host = options.host ?? DEFAULT_HOST;
   const parsedPort = parsePort(options.port);
   const port = await findAvailablePort(

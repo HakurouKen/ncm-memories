@@ -5,6 +5,7 @@ import { Command } from 'commander';
 import { run as runRunCommand } from './commands/run';
 import { run as runInfoCommand } from './commands/info';
 import { run as runLyricCommand } from './commands/lyric';
+import { run as runStopCommand } from './commands/stop';
 import { defaultLogger } from './utils/logger';
 
 const program = new Command();
@@ -15,6 +16,7 @@ interface RunCliOptions {
   output?: string;
   logLevel?: string;
   logFile?: string;
+  daemon?: boolean;
 }
 
 program
@@ -29,6 +31,7 @@ program
     'log'
   )
   .option('--log-file <path>', '日志文件路径')
+  .option('-d, --daemon', '在后台运行服务')
   .action((cliOptions: RunCliOptions) => {
     const outputDir = cliOptions.output || process.cwd();
     if (!fs.existsSync(outputDir)) {
@@ -41,10 +44,24 @@ program
       outputDir,
       logLevel: cliOptions.logLevel,
       logFile: cliOptions.logFile,
+      daemon: cliOptions.daemon,
     }).catch((error: Error) => {
       defaultLogger.error(`启动代理服务器失败: ${error}`);
       process.exit(1);
     });
+  });
+
+program
+  .command('stop')
+  .description('停止后台运行的代理服务器')
+  .action(async () => {
+    try {
+      await runStopCommand();
+    } catch (error) {
+      const message = error instanceof Error ? error.message : '未知错误';
+      console.error(`停止代理服务器失败: ${message}`);
+      process.exit(1);
+    }
   });
 
 program

@@ -107,8 +107,8 @@ export async function fetchLyric(id: string): Promise<Lyric | null> {
   }
 
   const result = (await response.json()) as LyricApiResponse;
-  const lyric = result.lrc?.lyric;
-  if (result.code !== 200 || !lyric || lyric.trim() === '暂无歌词') {
+  const lyric = result.lrc?.lyric?.trim();
+  if (result.code !== 200 || !lyric || lyric.trim() === '[00:00.00]暂无歌词') {
     return null;
   }
 
