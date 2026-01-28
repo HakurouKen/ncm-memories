@@ -1,6 +1,6 @@
+import fsp from "node:fs/promises";
+import path from "node:path";
 import { Command } from "commander";
-import { glob } from "node:fs/promises";
-import { join } from "node:path";
 import chokidar from "chokidar";
 import { getDefaultCacheDir, processFile } from "./core";
 
@@ -22,7 +22,7 @@ export function createProgram(): Command {
       );
 
       const files: string[] = [];
-      for await (const f of glob(join(opts.cache, "*.uc!"))) files.push(f);
+      for await (const f of fsp.glob(path.join(opts.cache, "*.uc!"))) files.push(f);
       if (!files.length) {
         console.log("未找到缓存文件");
         return;
@@ -68,14 +68,18 @@ export function createProgram(): Command {
       );
 
       const processed = new Set<string>();
-      const watcher = chokidar.watch(join(opts.cache, "*.uc!"), {
+      const watcher = chokidar.watch(path.join(opts.cache, "*.uc!"), {
         persistent: true,
         ignoreInitial: false,
         awaitWriteFinish: { stabilityThreshold: 2000, pollInterval: 100 },
       });
 
       watcher.on("add", async (f) => {
-        const r = await processFile(f, { outputDir: opts.output, processed, force: opts.force });
+        const r = await processFile(f, {
+          outputDir: opts.output,
+          processed,
+          force: opts.force,
+        });
         if (r.skipped) console.log(`[SKIP] ${r.path}`);
         else console.log(r.ok ? `[OK] ${r.path || "已处理"}` : `[FAIL] ${r.error}`);
       });

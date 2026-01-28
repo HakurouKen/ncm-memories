@@ -1,8 +1,8 @@
-import { spawn } from "node:child_process";
-import { writeFile, unlink, mkdtemp, rmdir, readFile, mkdir, access } from "node:fs/promises";
-import { readFileSync } from "node:fs";
-import { join, basename, dirname } from "node:path";
-import { tmpdir, homedir } from "node:os";
+import childProcess from "node:child_process";
+import fs from "node:fs";
+import fsp from "node:fs/promises";
+import path from "node:path";
+import os from "node:os";
 import {
   fetchSongInfo,
   fetchLyrics,
@@ -60,10 +60,10 @@ export function detectAudioFormat(data: Buffer): AudioFormat {
  * @throws If file cannot be read
  */
 export async function decryptCacheFile(filePath: string): Promise<DecryptedFile> {
-  const filename = basename(filePath, ".uc!");
+  const filename = path.basename(filePath, ".uc!");
   const parts = filename.split("-_-_");
-  const encryptedData = await readFile(filePath);
-  const data = Buffer.from(encryptedData.map((b) => b ^ XOR_KEY));
+  const encryptedData = await fsp.readFile(filePath);
+  const data = Buffer.from(encryptedData.map((b: number) => b ^ XOR_KEY));
   return {
     songId: parts[0] || filename,
     bitrate: parts[1] || "unknown",
@@ -85,14 +85,14 @@ export async function decryptCacheFile(filePath: string): Promise<DecryptedFile>
 export async function convertToMp3(inputBuffer: Buffer, inputFormat: AudioFormat): Promise<Buffer> {
   if (inputFormat === "mp3") return inputBuffer;
 
-  const tempDir = await mkdtemp(join(tmpdir(), "ncm-"));
-  const inputPath = join(tempDir, `input.${inputFormat}`);
-  const outputPath = join(tempDir, "output.mp3");
+  const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "ncm-"));
+  const inputPath = path.join(tempDir, `input.${inputFormat}`);
+  const outputPath = path.join(tempDir, "output.mp3");
 
   try {
-    await writeFile(inputPath, inputBuffer);
+    await fsp.writeFile(inputPath, inputBuffer);
     await new Promise<void>((resolve, reject) => {
-      const ffmpeg = spawn("ffmpeg", [
+      const ffmpeg = childProcess.spawn("ffmpeg", [
         "-i",
         inputPath,
         "-acodec",
@@ -102,24 +102,27 @@ export async function convertToMp3(inputBuffer: Buffer, inputFormat: AudioFormat
         "-y",
         outputPath,
       ]);
-      ffmpeg.on("close", (code) =>
+      ffmpeg.on("close", (code: number) =>
         code === 0 ? resolve() : reject(new Error(`ffmpeg failed: ${code}`)),
       );
       ffmpeg.on("error", reject);
     });
-    return readFileSync(outputPath);
+    return fs.readFileSync(outputPath);
   } finally {
-    await unlink(inputPath).catch(() => {});
-    await unlink(outputPath).catch(() => {});
-    await rmdir(tempDir).catch(() => {});
+    await fsp.unlink(inputPath).catch(() => {});
+    await fsp.unlink(outputPath).catch(() => {});
+    await fsp.rmdir(tempDir).catch(() => {});
   }
 }
 
 /** Default cache directories for each platform */
 export const CACHE_DIRS: Record<string, string> = {
-  darwin: join(homedir(), "Library/Containers/com.netease.163music/Data/Caches/online_play_cache"),
-  win32: join(homedir(), "AppData/Local/Netease/CloudMusic/Cache/Cache"),
-  linux: join(homedir(), ".cache/netease-cloud-music/CachedSongs"),
+  darwin: path.join(
+    os.homedir(),
+    "Library/Containers/com.netease.163music/Data/Caches/online_play_cache",
+  ),
+  win32: path.join(os.homedir(), "AppData/Local/Netease/CloudMusic/Cache/Cache"),
+  linux: path.join(os.homedir(), ".cache/netease-cloud-music/CachedSongs"),
 };
 
 /** Get platform-specific default cache directory */
@@ -133,9 +136,9 @@ export function sanitizeFilename(name: string): string {
 }
 
 /** Check if file exists */
-async function fileExists(path: string): Promise<boolean> {
+async function fileExists(filePath: string): Promise<boolean> {
   try {
-    await access(path);
+    await fsp.access(filePath);
     return true;
   } catch {
     return false;
@@ -197,14 +200,14 @@ export async function processFile(
 
     const artist = info.artists.join(", ");
     const filename = sanitizeFilename(`${artist} - ${info.title}`);
-    const outputPath = join(outputDir, `${filename}.mp3`);
+    const outputPath = path.join(outputDir, `${filename}.mp3`);
 
     if (!force && (await fileExists(outputPath))) {
       processed.add(decrypted.songId);
       return { ok: true, path: outputPath, skipped: true };
     }
 
-    await mkdir(dirname(outputPath), { recursive: true });
+    await fsp.mkdir(path.dirname(outputPath), { recursive: true });
 
     const format = detectAudioFormat(decrypted.data);
     let audio = format !== "mp3" ? await convertToMp3(decrypted.data, format) : decrypted.data;
@@ -227,10 +230,10 @@ export async function processFile(
       lyrics: lyrics ? lrcToPlainText(lyrics.original) : undefined,
     });
 
-    await writeFile(outputPath, audio);
+    await fsp.writeFile(outputPath, audio);
 
     if (lyrics) {
-      const lrcPath = join(outputDir, `${filename}.lrc`);
+      const lrcPath = path.join(outputDir, `${filename}.lrc`);
       await saveLyrics(
         lrcPath,
         lyrics.translated ? mergeLyrics(lyrics.original, lyrics.translated) : lyrics.original,

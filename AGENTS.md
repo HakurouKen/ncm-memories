@@ -46,22 +46,37 @@ pnpm start --help                        # CLI help
 
 ## Code Style
 
+### 语言规范
+
+- **注释**: 使用中文
+- **控制台输出**: 使用中文
+- **代码标识符**: 使用英文（变量名、函数名等）
+
 ### Imports
 
 ```typescript
-// 1. Node.js built-ins with 'node:' prefix
-import { spawn } from 'node:child_process';
-import { writeFile, mkdir } from 'node:fs/promises';
-import { join, basename } from 'node:path';
+// 1. Node.js 内置模块 - 使用 'node:' 前缀，使用默认导入别名
+import childProcess from "node:child_process";
+import fs from "node:fs";
+import fsp from "node:fs/promises";
+import path from "node:path";
+import os from "node:os";
+import crypto from "node:crypto";
 
-// 2. External packages
-import { Command } from 'commander';
-import * as cheerio from 'cheerio';
+// 2. 外部依赖
+import { Command } from "commander";
+import * as cheerio from "cheerio";
 
-// 3. Local modules (NO .js extension - bundler handles it)
-import { decryptCacheFile } from './core';
-import { fetchSongInfo, type SongInfo } from './api';
+// 3. 本地模块（不带 .js 后缀 - 由打包器处理）
+import { decryptCacheFile } from "./core";
+import { fetchSongInfo, type SongInfo } from "./api";
 ```
+
+**Node.js 模块导入规则**:
+- 始终使用 `node:` 前缀
+- 使用默认导入而非解构: `import fs from "node:fs"` 而非 `import { readFileSync } from "node:fs"`
+- promises API 使用 `fsp` 别名: `import fsp from "node:fs/promises"`
+- 常用别名: `fs`, `fsp`, `path`, `os`, `crypto`, `childProcess`
 
 ### TypeScript
 

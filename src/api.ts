@@ -1,8 +1,8 @@
 import crypto from "node:crypto";
+import fsp from "node:fs/promises";
 import * as cheerio from "cheerio";
 import UserAgent from "user-agents";
 import NodeID3 from "node-id3";
-import { writeFile } from "node:fs/promises";
 
 const userAgent = new UserAgent({ deviceCategory: "desktop" });
 
@@ -145,8 +145,8 @@ export function lrcToPlainText(lrc: string): string {
     .join("\n");
 }
 
-export async function saveLyrics(path: string, content: string): Promise<void> {
-  await writeFile(path, content, "utf-8");
+export async function saveLyrics(filePath: string, content: string): Promise<void> {
+  await fsp.writeFile(filePath, content, "utf-8");
 }
 
 export async function writeId3Tags(
