@@ -5,8 +5,14 @@
   "type": "module",
   "main": "dist/index.mjs",
   "types": "dist/index.d.mts",
+  "exports": {
+    ".": {
+      "import": "./dist/index.mjs",
+      "types": "./dist/index.d.mts"
+    }
+  },
   "bin": {
-    "ncm-memories": "dist/index.mjs"
+    "ncm-memories": "dist/bin.mjs"
   },
   "files": [
     "dist"
@@ -14,7 +20,7 @@
   "scripts": {
     "dev": "tsx src/index.ts",
     "build": "tsdown",
-    "start": "node dist/index.mjs",
+    "start": "node dist/bin.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "oxlint src tests",
