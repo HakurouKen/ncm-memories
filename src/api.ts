@@ -63,7 +63,7 @@ export async function fetchSongInfo(id: string): Promise<SongInfo> {
   const html = await res.text();
   const $ = cheerio.load(html);
   const cnt = $(".cnt");
-  if (!cnt.length) throw new Error("Song not found");
+  if (!cnt.length) throw new Error("歌曲未找到");
 
   const jsonLd = $('script[type="application/ld+json"]').html();
   let year = "";
@@ -171,6 +171,6 @@ export async function writeId3Tags(
     };
   if (info.lyrics) tags.unsynchronisedLyrics = { language: "chi", text: info.lyrics };
   const result = NodeID3.write(tags, buffer);
-  if (!result || result instanceof Error) throw new Error("Failed to write ID3 tags");
+  if (!result || result instanceof Error) throw new Error("写入 ID3 标签失败");
   return result as Buffer;
 }

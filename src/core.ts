@@ -13,35 +13,22 @@ import {
   type SongInfo,
 } from "./api";
 
-/** Supported audio formats for cache files */
+/** 支持的音频格式 */
 export type AudioFormat = "mp3" | "flac" | "m4a";
 
-/** Result of decrypting a cache file */
+/** 解密后的缓存文件 */
 export interface DecryptedFile {
-  /** NetEase song ID extracted from filename */
+  /** 从文件名提取的歌曲 ID */
   songId: string;
-  /** Audio bitrate extracted from filename */
+  /** 从文件名提取的音频比特率 */
   bitrate: string;
-  /** Decrypted audio data */
+  /** 解密后的音频数据 */
   data: Buffer;
 }
 
 const XOR_KEY = 0xa3;
 
-/**
- * Detects the audio format from raw audio data by checking magic bytes.
- *
- * @param data - Raw audio buffer to analyze
- * @returns Detected audio format ('mp3', 'flac', or 'm4a')
- *
- * @example
- * ```ts
- * const format = detectAudioFormat(audioBuffer);
- * // Returns 'mp3' for ID3 header (0x49 0x44 0x33)
- * // Returns 'flac' for fLaC header (0x66 0x4C 0x61 0x43)
- * // Returns 'm4a' for ftyp at offset 4
- * ```
- */
+/** 通过检查文件头魔数检测音频格式 */
 export function detectAudioFormat(data: Buffer): AudioFormat {
   if (data[0] === 0x49 && data[1] === 0x44 && data[2] === 0x33) return "mp3";
   if (data[0] === 0xff && [0xfa, 0xfb, 0xf2, 0xf3].includes(data[1])) return "mp3";
@@ -50,15 +37,7 @@ export function detectAudioFormat(data: Buffer): AudioFormat {
   return "m4a";
 }
 
-/**
- * Decrypts a NetEase Cloud Music cache file (.uc!) using XOR cipher.
- *
- * Cache filenames follow the pattern: `{songId}-_-_{bitrate}-_-_{hash}.uc!`
- *
- * @param filePath - Path to the .uc! cache file
- * @returns Decrypted file data with extracted song ID and bitrate
- * @throws If file cannot be read
- */
+/** 使用 XOR 解密网易云音乐缓存文件 (.uc!) */
 export async function decryptCacheFile(filePath: string): Promise<DecryptedFile> {
   const filename = path.basename(filePath, ".uc!");
   const parts = filename.split("-_-_");
@@ -71,17 +50,7 @@ export async function decryptCacheFile(filePath: string): Promise<DecryptedFile>
   };
 }
 
-/**
- * Converts audio buffer to MP3 format using FFmpeg.
- *
- * If input is already MP3, returns it unchanged. Otherwise spawns FFmpeg
- * with libmp3lame encoder at highest quality (q:a 0).
- *
- * @param inputBuffer - Raw audio data to convert
- * @param inputFormat - Source format ('mp3', 'flac', or 'm4a')
- * @returns MP3 audio buffer
- * @throws If FFmpeg is not installed or conversion fails
- */
+/** 使用 FFmpeg 将音频转换为 MP3 格式 */
 export async function convertToMp3(inputBuffer: Buffer, inputFormat: AudioFormat): Promise<Buffer> {
   if (inputFormat === "mp3") return inputBuffer;
 
@@ -103,7 +72,7 @@ export async function convertToMp3(inputBuffer: Buffer, inputFormat: AudioFormat
         outputPath,
       ]);
       ffmpeg.on("close", (code: number) =>
-        code === 0 ? resolve() : reject(new Error(`ffmpeg failed: ${code}`)),
+        code === 0 ? resolve() : reject(new Error(`ffmpeg 转换失败: ${code}`)),
       );
       ffmpeg.on("error", reject);
     });
@@ -115,7 +84,7 @@ export async function convertToMp3(inputBuffer: Buffer, inputFormat: AudioFormat
   }
 }
 
-/** Default cache directories for each platform */
+/** 各平台默认缓存目录 */
 export const CACHE_DIRS: Record<string, string> = {
   darwin: path.join(
     os.homedir(),
@@ -125,17 +94,17 @@ export const CACHE_DIRS: Record<string, string> = {
   linux: path.join(os.homedir(), ".cache/netease-cloud-music/CachedSongs"),
 };
 
-/** Get platform-specific default cache directory */
+/** 获取当前平台的默认缓存目录 */
 export function getDefaultCacheDir(): string {
   return CACHE_DIRS[process.platform] || CACHE_DIRS.linux;
 }
 
-/** Sanitize filename by replacing invalid characters */
+/** 清理文件名中的非法字符 */
 export function sanitizeFilename(name: string): string {
   return name.replace(/[<>:"/\\|?*]/g, "_").trim();
 }
 
-/** Check if file exists */
+/** 检查文件是否存在 */
 async function fileExists(filePath: string): Promise<boolean> {
   try {
     await fsp.access(filePath);
@@ -145,35 +114,29 @@ async function fileExists(filePath: string): Promise<boolean> {
   }
 }
 
-/** Result of processing a cache file */
+/** 处理缓存文件的结果 */
 export interface ProcessResult {
-  /** Whether processing succeeded */
+  /** 是否成功 */
   ok: boolean;
-  /** Output file path (if successful) */
+  /** 输出文件路径（成功时） */
   path?: string;
-  /** Whether file was skipped (already exists) */
+  /** 是否跳过（文件已存在） */
   skipped?: boolean;
-  /** Error message (if failed) */
+  /** 错误信息（失败时） */
   error?: string;
 }
 
-/** Options for processing cache files */
+/** 处理缓存文件的选项 */
 export interface ProcessOptions {
-  /** Output directory for extracted files */
+  /** 输出目录 */
   outputDir: string;
-  /** Set of already processed song IDs (to avoid duplicates) */
+  /** 已处理的歌曲 ID 集合（避免重复） */
   processed: Set<string>;
-  /** Force overwrite existing files */
+  /** 强制覆盖已存在的文件 */
   force?: boolean;
 }
 
-/**
- * Process a single cache file: decrypt, convert, tag, and save.
- *
- * @param filePath - Path to the .uc! cache file
- * @param options - Processing options
- * @returns Result indicating success/failure/skip status
- */
+/** 处理单个缓存文件：解密、转换、打标签、保存 */
 export async function processFile(
   filePath: string,
   options: ProcessOptions,

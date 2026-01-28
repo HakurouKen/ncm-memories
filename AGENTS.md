@@ -56,7 +56,7 @@ pnpm start --help                        # CLI help
 
 ```typescript
 // 1. Node.js 内置模块 - 使用 'node:' 前缀，使用默认导入别名
-import childProcess from "node:child_process";
+import cp from "node:child_process";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
@@ -76,7 +76,7 @@ import { fetchSongInfo, type SongInfo } from "./api";
 - 始终使用 `node:` 前缀
 - 使用默认导入而非解构: `import fs from "node:fs"` 而非 `import { readFileSync } from "node:fs"`
 - promises API 使用 `fsp` 别名: `import fsp from "node:fs/promises"`
-- 常用别名: `fs`, `fsp`, `path`, `os`, `crypto`, `childProcess`
+- 常用别名: `fs`, `fsp`, `path`, `os`, `crypto`, `cp`
 
 ### TypeScript
 
