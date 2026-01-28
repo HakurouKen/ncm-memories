@@ -12,7 +12,7 @@
     }
   },
   "bin": {
-    "ncm-memories": "dist/bin.mjs"
+    "ncm-memories": "dist/cli.mjs"
   },
   "files": [
     "dist"
@@ -20,7 +20,7 @@
   "scripts": {
     "dev": "tsx src/index.ts",
     "build": "tsdown",
-    "start": "node dist/bin.mjs",
+    "start": "node dist/cli.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "oxlint src tests",

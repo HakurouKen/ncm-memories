@@ -24,6 +24,3 @@ export {
   type SongInfo,
   type Lyrics,
 } from "./api";
-
-// CLI（供高级用户使用）
-export { createProgram } from "./cli";

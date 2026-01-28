@@ -1,10 +1,11 @@
+#!/usr/bin/env node
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { Command } from "commander";
 import chokidar from "chokidar";
 import { getDefaultCacheDir, processFile } from "./core";
 
-export function createProgram(): Command {
+function createProgram(): Command {
   const program = new Command()
     .name("ncm-memories")
     .description("提取网易云音乐缓存")
@@ -93,3 +94,5 @@ export function createProgram(): Command {
 
   return program;
 }
+
+createProgram().parse();
