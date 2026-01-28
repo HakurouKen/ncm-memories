@@ -17,6 +17,9 @@
     "start": "node dist/index.mjs",
     "test": "vitest run",
     "test:watch": "vitest",
+    "lint": "oxlint src tests",
+    "format": "oxfmt src tests",
+    "format:check": "oxfmt --check src tests",
     "prepublishOnly": "npm run build"
   },
   "keywords": [
@@ -42,6 +45,8 @@
   "devDependencies": {
     "@types/node": "^25.0.10",
     "@types/user-agents": "^1.0.4",
+    "oxfmt": "^0.27.0",
+    "oxlint": "^1.42.0",
     "tsdown": "^0.20.1",
     "tsx": "^4.21.0",
     "typescript": "^5.9.3",
