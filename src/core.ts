@@ -1,8 +1,17 @@
 import { spawn } from "node:child_process";
-import { writeFile, unlink, mkdtemp, rmdir, readFile } from "node:fs/promises";
+import { writeFile, unlink, mkdtemp, rmdir, readFile, mkdir, access } from "node:fs/promises";
 import { readFileSync } from "node:fs";
-import { join, basename } from "node:path";
-import { tmpdir } from "node:os";
+import { join, basename, dirname } from "node:path";
+import { tmpdir, homedir } from "node:os";
+import {
+  fetchSongInfo,
+  fetchLyrics,
+  mergeLyrics,
+  lrcToPlainText,
+  saveLyrics,
+  writeId3Tags,
+  type SongInfo,
+} from "./api";
 
 /** Supported audio formats for cache files */
 export type AudioFormat = "mp3" | "flac" | "m4a";
@@ -103,5 +112,134 @@ export async function convertToMp3(inputBuffer: Buffer, inputFormat: AudioFormat
     await unlink(inputPath).catch(() => {});
     await unlink(outputPath).catch(() => {});
     await rmdir(tempDir).catch(() => {});
+  }
+}
+
+/** Default cache directories for each platform */
+export const CACHE_DIRS: Record<string, string> = {
+  darwin: join(homedir(), "Library/Containers/com.netease.163music/Data/Caches/online_play_cache"),
+  win32: join(homedir(), "AppData/Local/Netease/CloudMusic/Cache/Cache"),
+  linux: join(homedir(), ".cache/netease-cloud-music/CachedSongs"),
+};
+
+/** Get platform-specific default cache directory */
+export function getDefaultCacheDir(): string {
+  return CACHE_DIRS[process.platform] || CACHE_DIRS.linux;
+}
+
+/** Sanitize filename by replacing invalid characters */
+export function sanitizeFilename(name: string): string {
+  return name.replace(/[<>:"/\\|?*]/g, "_").trim();
+}
+
+/** Check if file exists */
+async function fileExists(path: string): Promise<boolean> {
+  try {
+    await access(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Result of processing a cache file */
+export interface ProcessResult {
+  /** Whether processing succeeded */
+  ok: boolean;
+  /** Output file path (if successful) */
+  path?: string;
+  /** Whether file was skipped (already exists) */
+  skipped?: boolean;
+  /** Error message (if failed) */
+  error?: string;
+}
+
+/** Options for processing cache files */
+export interface ProcessOptions {
+  /** Output directory for extracted files */
+  outputDir: string;
+  /** Set of already processed song IDs (to avoid duplicates) */
+  processed: Set<string>;
+  /** Force overwrite existing files */
+  force?: boolean;
+}
+
+/**
+ * Process a single cache file: decrypt, convert, tag, and save.
+ *
+ * @param filePath - Path to the .uc! cache file
+ * @param options - Processing options
+ * @returns Result indicating success/failure/skip status
+ */
+export async function processFile(
+  filePath: string,
+  options: ProcessOptions,
+): Promise<ProcessResult> {
+  const { outputDir, processed, force = false } = options;
+
+  try {
+    const decrypted = await decryptCacheFile(filePath);
+    if (processed.has(decrypted.songId)) return { ok: true };
+
+    let info: SongInfo;
+    try {
+      info = await fetchSongInfo(decrypted.songId);
+    } catch {
+      info = {
+        id: decrypted.songId,
+        title: decrypted.songId,
+        artists: ["Unknown"],
+        album: "Unknown",
+        cover: "",
+        year: "",
+      };
+    }
+
+    const artist = info.artists.join(", ");
+    const filename = sanitizeFilename(`${artist} - ${info.title}`);
+    const outputPath = join(outputDir, `${filename}.mp3`);
+
+    if (!force && (await fileExists(outputPath))) {
+      processed.add(decrypted.songId);
+      return { ok: true, path: outputPath, skipped: true };
+    }
+
+    await mkdir(dirname(outputPath), { recursive: true });
+
+    const format = detectAudioFormat(decrypted.data);
+    let audio = format !== "mp3" ? await convertToMp3(decrypted.data, format) : decrypted.data;
+
+    const lyrics = await fetchLyrics(decrypted.songId).catch(() => null);
+    let cover: Buffer | undefined;
+    if (info.cover) {
+      try {
+        const res = await fetch(info.cover.replace(/\?.*$/, ""));
+        if (res.ok) cover = Buffer.from(await res.arrayBuffer());
+      } catch {}
+    }
+
+    audio = await writeId3Tags(audio, {
+      title: info.title,
+      artist,
+      album: info.album,
+      year: info.year,
+      cover,
+      lyrics: lyrics ? lrcToPlainText(lyrics.original) : undefined,
+    });
+
+    await writeFile(outputPath, audio);
+
+    if (lyrics) {
+      const lrcPath = join(outputDir, `${filename}.lrc`);
+      await saveLyrics(
+        lrcPath,
+        lyrics.translated ? mergeLyrics(lyrics.original, lyrics.translated) : lyrics.original,
+      );
+    }
+
+    processed.add(decrypted.songId);
+    return { ok: true, path: outputPath };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
   }
 }

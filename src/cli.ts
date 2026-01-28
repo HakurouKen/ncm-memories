@@ -1,115 +1,8 @@
 import { Command } from "commander";
-import { glob, access } from "node:fs/promises";
-import { writeFile, mkdir } from "node:fs/promises";
-import { join, dirname } from "node:path";
-import { homedir } from "node:os";
+import { glob } from "node:fs/promises";
+import { join } from "node:path";
 import chokidar from "chokidar";
-import { decryptCacheFile, detectAudioFormat, convertToMp3 } from "./core";
-import {
-  fetchSongInfo,
-  fetchLyrics,
-  mergeLyrics,
-  lrcToPlainText,
-  saveLyrics,
-  writeId3Tags,
-  type SongInfo,
-} from "./api";
-
-const CACHE_DIRS: Record<string, string> = {
-  darwin: join(homedir(), "Library/Containers/com.netease.163music/Data/Caches/online_play_cache"),
-  win32: join(homedir(), "AppData/Local/Netease/CloudMusic/Cache/Cache"),
-  linux: join(homedir(), ".cache/netease-cloud-music/CachedSongs"),
-};
-
-function getDefaultCacheDir(): string {
-  return CACHE_DIRS[process.platform] || CACHE_DIRS.linux;
-}
-
-function sanitize(name: string): string {
-  return name.replace(/[<>:"/\\|?*]/g, "_").trim();
-}
-
-async function fileExists(path: string): Promise<boolean> {
-  try {
-    await access(path);
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function processFile(
-  filePath: string,
-  outputDir: string,
-  processed: Set<string>,
-  force = false,
-): Promise<{ ok: boolean; path?: string; skipped?: boolean; error?: string }> {
-  try {
-    const decrypted = await decryptCacheFile(filePath);
-    if (processed.has(decrypted.songId)) return { ok: true };
-
-    let info: SongInfo;
-    try {
-      info = await fetchSongInfo(decrypted.songId);
-    } catch {
-      info = {
-        id: decrypted.songId,
-        title: decrypted.songId,
-        artists: ["Unknown"],
-        album: "Unknown",
-        cover: "",
-        year: "",
-      };
-    }
-
-    const artist = info.artists.join(", ");
-    const filename = sanitize(`${artist} - ${info.title}`);
-    const outputPath = join(outputDir, `${filename}.mp3`);
-
-    if (!force && (await fileExists(outputPath))) {
-      processed.add(decrypted.songId);
-      return { ok: true, path: outputPath, skipped: true };
-    }
-
-    await mkdir(dirname(outputPath), { recursive: true });
-
-    const format = detectAudioFormat(decrypted.data);
-    let audio = format !== "mp3" ? await convertToMp3(decrypted.data, format) : decrypted.data;
-
-    const lyrics = await fetchLyrics(decrypted.songId).catch(() => null);
-    let cover: Buffer | undefined;
-    if (info.cover) {
-      try {
-        const res = await fetch(info.cover.replace(/\?.*$/, ""));
-        if (res.ok) cover = Buffer.from(await res.arrayBuffer());
-      } catch {}
-    }
-
-    audio = await writeId3Tags(audio, {
-      title: info.title,
-      artist,
-      album: info.album,
-      year: info.year,
-      cover,
-      lyrics: lyrics ? lrcToPlainText(lyrics.original) : undefined,
-    });
-
-    await writeFile(outputPath, audio);
-
-    if (lyrics) {
-      const lrcPath = join(outputDir, `${filename}.lrc`);
-      await saveLyrics(
-        lrcPath,
-        lyrics.translated ? mergeLyrics(lyrics.original, lyrics.translated) : lyrics.original,
-      );
-    }
-
-    processed.add(decrypted.songId);
-    return { ok: true, path: outputPath };
-  } catch (e) {
-    return { ok: false, error: e instanceof Error ? e.message : String(e) };
-  }
-}
+import { getDefaultCacheDir, processFile } from "./core";
 
 export function createProgram(): Command {
   const program = new Command()
@@ -127,6 +20,7 @@ export function createProgram(): Command {
       console.log(
         `缓存: ${opts.cache}\n输出: ${opts.output}${opts.force ? "\n强制覆盖: 是" : ""}\n`,
       );
+
       const files: string[] = [];
       for await (const f of glob(join(opts.cache, "*.uc!"))) files.push(f);
       if (!files.length) {
@@ -139,8 +33,13 @@ export function createProgram(): Command {
       let ok = 0,
         skip = 0,
         fail = 0;
+
       for (let i = 0; i < files.length; i++) {
-        const r = await processFile(files[i], opts.output, processed, opts.force);
+        const r = await processFile(files[i], {
+          outputDir: opts.output,
+          processed,
+          force: opts.force,
+        });
         if (r.ok) {
           if (r.skipped) {
             skip++;
@@ -167,6 +66,7 @@ export function createProgram(): Command {
       console.log(
         `监听: ${opts.cache}\n输出: ${opts.output}${opts.force ? "\n强制覆盖: 是" : ""}\nCtrl+C 停止\n`,
       );
+
       const processed = new Set<string>();
       const watcher = chokidar.watch(join(opts.cache, "*.uc!"), {
         persistent: true,
@@ -175,7 +75,7 @@ export function createProgram(): Command {
       });
 
       watcher.on("add", async (f) => {
-        const r = await processFile(f, opts.output, processed, opts.force);
+        const r = await processFile(f, { outputDir: opts.output, processed, force: opts.force });
         if (r.skipped) console.log(`[SKIP] ${r.path}`);
         else console.log(r.ok ? `[OK] ${r.path || "已处理"}` : `[FAIL] ${r.error}`);
       });
