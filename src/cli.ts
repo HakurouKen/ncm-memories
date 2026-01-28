@@ -1,15 +1,15 @@
-#!/usr/bin/env node
 import fsp from "node:fs/promises";
 import path from "node:path";
 import { Command } from "commander";
 import chokidar from "chokidar";
 import { getDefaultCacheDir, processFile } from "./core";
+import pkg from "../package.json";
 
 function createProgram(): Command {
   const program = new Command()
     .name("ncm-memories")
     .description("提取网易云音乐缓存")
-    .version("1.0.0");
+    .version(pkg.version);
 
   program
     .command("extract")
