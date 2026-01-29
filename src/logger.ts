@@ -1,4 +1,4 @@
-import pc from "picocolors";
+import colors from "picocolors";
 
 export type LogLevel = "debug" | "info" | "success" | "warn" | "error";
 
@@ -13,11 +13,11 @@ interface Badge {
 }
 
 const BADGES: Record<LogLevel, Badge> = {
-  debug: { text: "DEBUG", color: pc.gray },
-  info: { text: "INFO", color: pc.cyan },
-  success: { text: "OK", color: pc.green },
-  warn: { text: "WARN", color: pc.yellow },
-  error: { text: "FAIL", color: pc.red },
+  debug: { text: "DEBUG", color: colors.gray },
+  info: { text: "INFO", color: colors.cyan },
+  success: { text: "OK", color: colors.green },
+  warn: { text: "WARN", color: colors.yellow },
+  error: { text: "FAIL", color: colors.red },
 };
 
 export class Logger {
@@ -36,7 +36,7 @@ export class Logger {
     const colorFn = this.options.color ? badge.color : (s: string) => s;
 
     if (this.options.timestamp) {
-      parts.push(pc.dim(`[${new Date().toISOString()}]`));
+      parts.push(colors.dim(`[${new Date().toISOString()}]`));
     }
     parts.push(colorFn(`[${badge.text}]`));
     parts.push(messages.map((m) => (typeof m === "string" ? m : String(m))).join(" "));
