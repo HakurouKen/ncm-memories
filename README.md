@@ -2,6 +2,8 @@
 
 提取网易云音乐缓存文件，自动转换为 MP3 并填充 ID3 标签和歌词。
 
+> 本项目由 [opencode](https://github.com/anthropics/opencode) + [oh-my-opencode](https://github.com/pinkpixel-dev/oh-my-opencode) 生成。
+
 ## 功能
 
 - 解密 `.uc!` 缓存文件（XOR 解密）
@@ -115,6 +117,23 @@ const tagged = await writeId3Tags(mp3Buffer, {
   year: info.year,
 });
 ```
+
+## 测试环境
+
+仅在以下环境测试通过：
+
+- **平台**: macOS
+- **网易云音乐客户端**: 3.1.3 (Build: 3092) Patch: edc6c38
+
+其他平台或客户端版本可能存在兼容性问题。
+
+## 免责声明
+
+本项目仅供学习和研究使用。请支持正版音乐，尊重版权。
+
+- 本工具仅处理用户本地已缓存的音频文件
+- 使用本工具产生的任何法律责任由使用者自行承担
+- 请勿将本工具用于任何商业用途或侵犯版权的行为
 
 ## 许可证
 
