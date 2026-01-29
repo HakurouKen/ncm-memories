@@ -2,10 +2,19 @@
 
 提取网易云音乐缓存文件，自动转换为 MP3 并填充 ID3 标签和歌词。
 
+## 功能
+
+- 解密 `.uc!` 缓存文件（XOR 解密）
+- 自动检测音频格式（MP3/FLAC/M4A）
+- 非 MP3 格式自动转换为 MP3
+- 自动获取歌曲信息并写入 ID3 标签（标题、艺术家、专辑、年份、封面、歌词）
+- 下载歌词文件（支持翻译歌词合并）
+- 支持后台守护进程模式
+
 ## 前置要求
 
 - Node.js >= 18
-- FFmpeg
+- FFmpeg（用于音频格式转换）
 
 ## 安装
 
@@ -16,23 +25,96 @@ pnpm install && pnpm build
 ## 使用
 
 ```bash
-# 一次性提取
+# 一次性提取所有缓存
 pnpm start extract
 
-# 指定目录
+# 指定缓存目录和输出目录
 pnpm start extract -c /path/to/cache -o /path/to/output
 
-# 后台监听
+# 强制覆盖已存在的文件
+pnpm start extract -f
+
+# 前台监听模式（实时处理新缓存）
 pnpm start watch
+
+# 后台守护进程模式
+pnpm start start                    # 启动守护进程
+pnpm start stop                     # 停止守护进程
+pnpm start start -l ~/music.log     # 指定日志文件
 ```
+
+## 命令
+
+| 命令 | 说明 |
+|------|------|
+| `extract` | 一次性提取所有缓存文件 |
+| `watch` | 前台监听缓存目录，实时处理新文件 |
+| `start` | 后台启动监听（守护进程） |
+| `stop` | 停止后台监听 |
+
+### 通用选项
+
+| 选项 | 说明 | 默认值 |
+|------|------|--------|
+| `-c, --cache <path>` | 缓存目录 | 系统默认缓存目录 |
+| `-o, --output <path>` | 输出目录 | `./output` |
+| `-f, --force` | 覆盖已存在的文件 | `false` |
+
+### start 命令选项
+
+| 选项 | 说明 | 默认值 |
+|------|------|--------|
+| `-l, --log <path>` | 日志文件路径 | `~/.ncm-memories.log` |
 
 ## 缓存目录
 
 | 系统 | 路径 |
 |------|------|
-| macOS | ~/Library/Containers/com.netease.163music/Data/Caches/online_play_cache |
-| Windows | %LOCALAPPDATA%\Netease\CloudMusic\Cache\Cache |
-| Linux | ~/.cache/netease-cloud-music/CachedSongs |
+| macOS | `~/Library/Containers/com.netease.163music/Data/Caches/online_play_cache` |
+| Windows | `%LOCALAPPDATA%\Netease\CloudMusic\Cache\Cache` |
+| Linux | `~/.cache/netease-cloud-music/CachedSongs` |
+
+## 输出文件
+
+- 音频: `{艺术家} - {标题}.mp3`
+- 歌词: `{艺术家} - {标题}.lrc`
+
+## 作为库使用
+
+```typescript
+import {
+  decryptCacheFile,
+  detectAudioFormat,
+  convertToMp3,
+  processFile,
+  fetchSongInfo,
+  fetchLyrics,
+  writeId3Tags,
+} from "ncm-memories";
+
+// 解密缓存文件
+const { songId, bitrate, data } = await decryptCacheFile("path/to/file.uc!");
+
+// 检测格式
+const format = detectAudioFormat(data); // 'mp3' | 'flac' | 'm4a'
+
+// 转换为 MP3
+const mp3Buffer = await convertToMp3(data, format);
+
+// 获取歌曲信息
+const info = await fetchSongInfo(songId);
+
+// 获取歌词
+const lyrics = await fetchLyrics(songId);
+
+// 写入 ID3 标签
+const tagged = await writeId3Tags(mp3Buffer, {
+  title: info.title,
+  artist: info.artists.join(", "),
+  album: info.album,
+  year: info.year,
+});
+```
 
 ## 许可证
 

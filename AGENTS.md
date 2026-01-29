@@ -10,11 +10,22 @@ NetEase Cloud Music cache extractor CLI tool. Decrypts `.uc!` cache files, conve
 
 ```
 src/
-├── core.ts    # Cache decryption, format detection, MP3 conversion
+├── index.ts   # Library entry point, re-exports from core and api
+├── cli.ts     # CLI commands (extract, watch, start, stop), daemon management
+├── core.ts    # Cache decryption, format detection, MP3 conversion, file processing
 ├── api.ts     # NetEase API (song info, lyrics), ID3 tagging, lyrics utils
-├── cli.ts     # CLI commands (extract, watch), file processing
-└── index.ts   # Entry point
+└── logger.ts  # Logger class with colored output and timestamp support
 ```
+
+### Module Responsibilities
+
+| Module | Exports | Description |
+|--------|---------|-------------|
+| `core.ts` | `decryptCacheFile`, `detectAudioFormat`, `convertToMp3`, `processFile`, `getDefaultCacheDir`, `sanitizeFilename`, `CACHE_DIRS` | Core file processing logic |
+| `api.ts` | `fetchSongInfo`, `fetchLyrics`, `mergeLyrics`, `lrcToPlainText`, `saveLyrics`, `writeId3Tags` | NetEase API and ID3 tagging |
+| `logger.ts` | `Logger`, `createDaemonLogger` | Console logging with colors |
+| `cli.ts` | (not exported) | CLI entry point |
+| `index.ts` | Re-exports from core and api | Library public API |
 
 ## Commands
 
@@ -22,10 +33,11 @@ src/
 
 ```bash
 pnpm install          # Install dependencies
-pnpm build            # Build with tsdown -> dist/index.mjs
+pnpm build            # Build with tsdown -> dist/
 pnpm start extract    # Run extract command
-pnpm start watch      # Run watch command
-pnpm dev extract      # Dev mode with tsx
+pnpm start watch      # Run watch command (foreground)
+pnpm start start      # Start daemon (background)
+pnpm start stop       # Stop daemon
 ```
 
 ### Testing
@@ -40,7 +52,7 @@ pnpm test -- -t "detects MP3"       # Run tests matching pattern
 ### Development
 
 ```bash
-pnpm dev extract -c ./cache -o ./out    # Test with custom dirs
+pnpm dev extract -c ./cache -o ./out    # Dev mode with tsx
 pnpm start --help                        # CLI help
 ```
 
@@ -66,6 +78,7 @@ import crypto from "node:crypto";
 // 2. 外部依赖
 import { Command } from "commander";
 import * as cheerio from "cheerio";
+import colors from "picocolors";
 
 // 3. 本地模块（不带 .js 后缀 - 由打包器处理）
 import { decryptCacheFile } from "./core";
@@ -77,6 +90,7 @@ import { fetchSongInfo, type SongInfo } from "./api";
 - 使用默认导入而非解构: `import fs from "node:fs"` 而非 `import { readFileSync } from "node:fs"`
 - promises API 使用 `fsp` 别名: `import fsp from "node:fs/promises"`
 - 常用别名: `fs`, `fsp`, `path`, `os`, `crypto`, `cp`
+- picocolors 使用 `colors` 别名
 
 ### TypeScript
 
@@ -140,7 +154,7 @@ async function processFile(filePath: string): Promise<Result> { ... }
 
 ```typescript
 // Throw for unrecoverable
-if (!cnt.length) throw new Error('Song not found');
+if (!cnt.length) throw new Error('歌曲未找到');
 
 // Fallback for optional data
 let info: SongInfo;
@@ -194,14 +208,17 @@ await rm(testDir, { recursive: true, force: true });
 
 ## Key Dependencies
 
-- `commander` - CLI framework
-- `chokidar` - File watching
-- `cheerio` - HTML parsing
-- `node-id3` - ID3 tag writing
-- `user-agents` - Random user agent generation
-- `vitest` - Test framework
-- `tsdown` - Bundler (rolldown-based)
-- `tsx` - TypeScript execution for dev
+| Package | Purpose |
+|---------|---------|
+| `commander` | CLI framework |
+| `chokidar` | File watching |
+| `cheerio` | HTML parsing for song info |
+| `node-id3` | ID3 tag writing |
+| `picocolors` | Terminal colors |
+| `user-agents` | Random user agent generation |
+| `vitest` | Test framework |
+| `tsdown` | Bundler (rolldown-based) |
+| `tsx` | TypeScript execution for dev |
 
 ## External Requirements
 
@@ -213,3 +230,5 @@ await rm(testDir, { recursive: true, force: true });
 - Cache files: `{songId}-_-_{bitrate}-_-_{hash}.uc!`
 - Output: `{artist} - {title}.mp3` + `{artist} - {title}.lrc`
 - Filenames sanitized: `<>:"/\|?*` replaced with `_`
+- PID file: `.ncm-memories.pid` (current directory, for daemon)
+- Log file: `~/.ncm-memories.log` (default daemon log)
