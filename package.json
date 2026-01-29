@@ -47,6 +47,7 @@
     "chokidar": "^5.0.0",
     "commander": "^14.0.2",
     "node-id3": "^0.2.9",
+    "picocolors": "^1.1.1",
     "user-agents": "^1.1.669"
   },
   "devDependencies": {
