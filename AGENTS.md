@@ -1,70 +1,75 @@
 # AGENTS.md - NCM Memories
 
-Guidelines for AI coding agents working in this repository.
+本仓库的 AI 编码代理指南。
 
-## Project Overview
+## 项目概述
 
-NetEase Cloud Music cache extractor CLI tool. Decrypts `.uc!` cache files, converts to MP3, fills ID3 tags, and downloads lyrics.
+网易云音乐缓存提取 CLI 工具。解密 `.uc!` 缓存文件，转换为 MP3，填充 ID3 标签，下载歌词。
 
-## Architecture
+## 架构
 
 ```
 src/
-├── index.ts   # Library entry point, re-exports from core and api
-├── cli.ts     # CLI commands (extract, watch, start, stop), daemon management
-├── core.ts    # Cache decryption, format detection, MP3 conversion, file processing
-├── api.ts     # NetEase API (song info, lyrics), ID3 tagging, lyrics utils
-└── logger.ts  # Logger class with colored output and timestamp support
+├── index.ts   # 库入口，重新导出 core 和 api
+├── cli.ts     # CLI 命令 (extract, watch, start, stop)，守护进程管理
+├── core.ts    # 缓存解密、格式检测、MP3 转换、文件处理
+├── api.ts     # 网易云 API（歌曲信息、歌词）、ID3 标签、歌词工具
+└── logger.ts  # 日志类，支持彩色输出和时间戳
 ```
 
-### Module Responsibilities
+### 模块职责
 
-| Module | Exports | Description |
-|--------|---------|-------------|
-| `core.ts` | `decryptCacheFile`, `detectAudioFormat`, `convertToMp3`, `processFile`, `getDefaultCacheDir`, `sanitizeFilename`, `CACHE_DIRS` | Core file processing logic |
-| `api.ts` | `fetchSongInfo`, `fetchLyrics`, `mergeLyrics`, `lrcToPlainText`, `saveLyrics`, `writeId3Tags` | NetEase API and ID3 tagging |
-| `logger.ts` | `Logger`, `createDaemonLogger` | Console logging with colors |
-| `cli.ts` | (not exported) | CLI entry point |
-| `index.ts` | Re-exports from core and api | Library public API |
+| 模块 | 导出 | 说明 |
+|------|------|------|
+| `core.ts` | `decryptCacheFile`, `detectAudioFormat`, `convertToMp3`, `processFile`, `getDefaultCacheDir`, `sanitizeFilename`, `CACHE_DIRS` | 核心文件处理逻辑 |
+| `api.ts` | `fetchSongInfo`, `fetchLyrics`, `mergeLyrics`, `lrcToPlainText`, `saveLyrics`, `writeId3Tags` | 网易云 API 和 ID3 标签 |
+| `logger.ts` | `Logger`, `createDaemonLogger` | 控制台日志 |
+| `cli.ts` | （不导出） | CLI 入口 |
+| `index.ts` | 重新导出 core 和 api | 库公共 API |
 
-## Commands
+## 命令
 
-### Build & Run
+### 构建和运行
 
 ```bash
-pnpm install          # Install dependencies
-pnpm build            # Build with tsdown -> dist/
-pnpm start extract    # Run extract command
-pnpm start watch      # Run watch command (foreground)
-pnpm start start      # Start daemon (background)
-pnpm start stop       # Stop daemon
+pnpm install          # 安装依赖
+pnpm build            # 使用 tsdown 构建 -> dist/
+pnpm start extract    # 运行 extract 命令
+pnpm start watch      # 运行 watch 命令（前台）
+pnpm start start      # 启动守护进程（后台）
+pnpm start stop       # 停止守护进程
 ```
 
-### Testing
+### 测试
 
 ```bash
-pnpm test                           # Run all tests
-pnpm test:watch                     # Watch mode
-pnpm test tests/core.test.ts        # Single test file
-pnpm test -- -t "detects MP3"       # Run tests matching pattern
+pnpm test                           # 运行所有测试
+pnpm test:watch                     # 监听模式
+pnpm test tests/core.test.ts        # 单个测试文件
+pnpm test -- -t "detects MP3"       # 运行匹配的测试
 ```
 
-### Development
+### 开发
 
 ```bash
-pnpm dev extract -c ./cache -o ./out    # Dev mode with tsx
-pnpm start --help                        # CLI help
+pnpm dev extract -c ./cache -o ./out    # 使用 tsx 开发模式
+pnpm start --help                        # CLI 帮助
 ```
 
-## Code Style
+## 代码风格
 
 ### 语言规范
 
-- **注释**: 使用中文
-- **控制台输出**: 使用中文
-- **代码标识符**: 使用英文（变量名、函数名等）
+**优先使用中文**：
 
-### Imports
+- **注释**: 必须使用中文
+- **控制台输出**: 必须使用中文
+- **错误信息**: 必须使用中文
+- **文档**: 必须使用中文
+- **代码标识符**: 使用英文（变量名、函数名等）
+- **Git 提交信息**: 使用中文描述
+
+### 导入
 
 ```typescript
 // 1. Node.js 内置模块 - 使用 'node:' 前缀，使用默认导入别名
@@ -96,47 +101,47 @@ import { fetchSongInfo, type SongInfo } from "./api";
 
 - Target: ES2022
 - Module: ESNext with Bundler resolution
-- Strict mode enabled
-- Export interfaces for public APIs
-- Use `type` imports for type-only imports
+- 启用严格模式
+- 为公共 API 导出接口
+- 类型导入使用 `type` 关键字
 
 ```typescript
-// Interface exports
+// 接口导出
 export interface SongInfo {
   id: string;
   title: string;
   artists: string[];
 }
 
-// Type-only import
+// 类型导入
 import { type SongInfo } from './api';
 ```
 
-### Functions
+### 函数
 
-- Prefer `async/await` over raw promises
-- Use arrow functions for callbacks
-- Early returns for error conditions
-- Empty catch blocks for intentional error suppression
+- 优先使用 `async/await` 而非原始 promises
+- 回调使用箭头函数
+- 错误条件提前返回
+- 空 catch 块用于有意的错误抑制
 
 ```typescript
-// Good
+// 良好示例
 export async function fetchData(id: string): Promise<Data> {
-  if (!id) throw new Error('ID required');
+  if (!id) throw new Error('ID 必填');
   const res = await fetch(url);
   return res.json();
 }
 
-// Intentional suppression - no comment needed
+// 有意抑制 - 无需注释
 await cleanup().catch(() => {});
 ```
 
-### Naming
+### 命名
 
-- `camelCase` for functions, variables, parameters
-- `PascalCase` for interfaces, types, classes
-- `UPPER_SNAKE_CASE` for constants
-- Descriptive names, no abbreviations except common ones (id, url, res)
+- `camelCase` 用于函数、变量、参数
+- `PascalCase` 用于接口、类型、类
+- `UPPER_SNAKE_CASE` 用于常量
+- 描述性名称，除常用缩写外不使用缩写（id, url, res）
 
 ```typescript
 const XOR_KEY = 0xa3;
@@ -146,17 +151,17 @@ function detectAudioFormat(data: Buffer): AudioFormat { ... }
 async function processFile(filePath: string): Promise<Result> { ... }
 ```
 
-### Error Handling
+### 错误处理
 
-- Throw `Error` objects with descriptive messages
-- Use try/catch at boundaries (API calls, file I/O)
-- Fallback values for non-critical failures
+- 抛出带描述性消息的 `Error` 对象
+- 在边界处使用 try/catch（API 调用、文件 I/O）
+- 非关键失败使用回退值
 
 ```typescript
-// Throw for unrecoverable
+// 不可恢复时抛出
 if (!cnt.length) throw new Error('歌曲未找到');
 
-// Fallback for optional data
+// 可选数据使用回退
 let info: SongInfo;
 try {
   info = await fetchSongInfo(id);
@@ -165,15 +170,15 @@ try {
 }
 ```
 
-## Testing Guidelines
+## 测试指南
 
-### Test Structure
+### 测试结构
 
 ```typescript
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 describe('module', () => {
-  // Setup/teardown for mocks
+  // mock 的 setup/teardown
   beforeEach(() => vi.stubGlobal('fetch', vi.fn()));
   afterEach(() => vi.unstubAllGlobals());
 
@@ -190,45 +195,45 @@ describe('module', () => {
 });
 ```
 
-### Mock Patterns
+### Mock 模式
 
 ```typescript
-// Mock fetch responses
+// Mock fetch 响应
 vi.mocked(fetch).mockResolvedValueOnce({
   ok: true,
   text: () => Promise.resolve('<html>...</html>')
 } as Response);
 
-// Temporary files for integration tests
+// 集成测试的临时文件
 const testDir = './tests/fixtures';
 await mkdir(testDir, { recursive: true });
-// ... test ...
+// ... 测试 ...
 await rm(testDir, { recursive: true, force: true });
 ```
 
-## Key Dependencies
+## 主要依赖
 
-| Package | Purpose |
-|---------|---------|
-| `commander` | CLI framework |
-| `chokidar` | File watching |
-| `cheerio` | HTML parsing for song info |
-| `node-id3` | ID3 tag writing |
-| `picocolors` | Terminal colors |
-| `user-agents` | Random user agent generation |
-| `vitest` | Test framework |
-| `tsdown` | Bundler (rolldown-based) |
-| `tsx` | TypeScript execution for dev |
+| 包 | 用途 |
+|---|------|
+| `commander` | CLI 框架 |
+| `chokidar` | 文件监听 |
+| `cheerio` | HTML 解析获取歌曲信息 |
+| `node-id3` | ID3 标签写入 |
+| `picocolors` | 终端颜色 |
+| `user-agents` | 随机 User Agent 生成 |
+| `vitest` | 测试框架 |
+| `tsdown` | 打包器（基于 rolldown） |
+| `tsx` | 开发时 TypeScript 执行 |
 
-## External Requirements
+## 外部依赖
 
-- **FFmpeg** must be installed for audio conversion (FLAC/M4A → MP3)
+- **FFmpeg** 必须安装用于音频转换（FLAC/M4A → MP3）
 - Node.js >= 18
 
-## File Patterns
+## 文件模式
 
-- Cache files: `{songId}-_-_{bitrate}-_-_{hash}.uc!`
-- Output: `{artist} - {title}.mp3` + `{artist} - {title}.lrc`
-- Filenames sanitized: `<>:"/\|?*` replaced with `_`
-- PID file: `.ncm-memories.pid` (current directory, for daemon)
-- Log file: `~/.ncm-memories.log` (default daemon log)
+- 缓存文件: `{songId}-_-_{bitrate}-_-_{hash}.uc!`
+- 输出: `{artist} - {title}.mp3` + `{artist} - {title}.lrc`
+- 文件名清理: `<>:"/\|?*` 替换为 `_`
+- PID 文件: `.ncm-memories.pid`（当前目录，守护进程用）
+- 日志文件: `~/.ncm-memories.log`（默认守护进程日志）
