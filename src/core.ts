@@ -1,4 +1,4 @@
-import childProcess from "node:child_process";
+import cp from "node:child_process";
 import fs from "node:fs";
 import fsp from "node:fs/promises";
 import path from "node:path";
@@ -61,7 +61,7 @@ export async function convertToMp3(inputBuffer: Buffer, inputFormat: AudioFormat
   try {
     await fsp.writeFile(inputPath, inputBuffer);
     await new Promise<void>((resolve, reject) => {
-      const ffmpeg = childProcess.spawn("ffmpeg", [
+      const ffmpeg = cp.spawn("ffmpeg", [
         "-i",
         inputPath,
         "-acodec",

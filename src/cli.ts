@@ -69,13 +69,14 @@ function createProgram(): Command {
       );
 
       const processed = new Set<string>();
-      const watcher = chokidar.watch(path.join(opts.cache, "*.uc!"), {
+      const watcher = chokidar.watch(opts.cache, {
         persistent: true,
         ignoreInitial: false,
         awaitWriteFinish: { stabilityThreshold: 2000, pollInterval: 100 },
       });
 
       watcher.on("add", async (f) => {
+        if (!f.endsWith(".uc!")) return;
         const r = await processFile(f, {
           outputDir: opts.output,
           processed,
