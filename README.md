@@ -2,7 +2,7 @@
 
 提取网易云音乐缓存文件，自动转换为 MP3 并填充 ID3 标签和歌词。
 
-> 本项目由 [opencode](https://github.com/anthropics/opencode) + [oh-my-opencode](https://github.com/pinkpixel-dev/oh-my-opencode) 生成。
+> 本项目由 [opencode](https://github.com/anomalyco/opencode) + [oh-my-opencode](https://github.com/code-yeongyu/oh-my-opencode/) 生成。
 
 ## 功能
 
@@ -24,57 +24,67 @@
 pnpm install && pnpm build
 ```
 
+### 全局链接（可选）
+
+链接到全局后可直接使用 `ncm-memories` 命令：
+
+```bash
+pnpm link --global
+```
+
 ## 使用
 
 ```bash
 # 一次性提取所有缓存
-pnpm start extract
+ncm-memories extract
 
 # 指定缓存目录和输出目录
-pnpm start extract -c /path/to/cache -o /path/to/output
+ncm-memories extract -c /path/to/cache -o /path/to/output
 
 # 强制覆盖已存在的文件
-pnpm start extract -f
+ncm-memories extract -f
 
 # 前台监听模式（实时处理新缓存）
-pnpm start watch
+ncm-memories watch
 
 # 后台守护进程模式
-pnpm start start                    # 启动守护进程
-pnpm start stop                     # 停止守护进程
-pnpm start start -l ~/music.log     # 指定日志文件
+ncm-memories start                    # 启动守护进程
+ncm-memories stop                     # 停止守护进程
+ncm-memories start -l ~/music.log     # 指定日志文件
 ```
+
+> 未全局链接时，将 `ncm-memories` 替换为 `pnpm start` 即可。
 
 ## 命令
 
-| 命令 | 说明 |
-|------|------|
-| `extract` | 一次性提取所有缓存文件 |
-| `watch` | 前台监听缓存目录，实时处理新文件 |
-| `start` | 后台启动监听（守护进程） |
-| `stop` | 停止后台监听 |
+| 命令      | 说明                             |
+| --------- | -------------------------------- |
+| `extract` | 一次性提取所有缓存文件           |
+| `watch`   | 前台监听缓存目录，实时处理新文件 |
+| `start`   | 后台启动监听（守护进程）         |
+| `stop`    | 停止后台监听                     |
 
 ### 通用选项
 
-| 选项 | 说明 | 默认值 |
-|------|------|--------|
-| `-c, --cache <path>` | 缓存目录 | 系统默认缓存目录 |
-| `-o, --output <path>` | 输出目录 | `./output` |
-| `-f, --force` | 覆盖已存在的文件 | `false` |
+| 选项                  | 说明             | 默认值           |
+| --------------------- | ---------------- | ---------------- |
+| `-c, --cache <path>`  | 缓存目录         | 系统默认缓存目录 |
+| `-o, --output <path>` | 输出目录         | `./output`       |
+| `-f, --force`         | 覆盖已存在的文件 | `false`          |
 
 ### start 命令选项
 
-| 选项 | 说明 | 默认值 |
-|------|------|--------|
+| 选项               | 说明         | 默认值                |
+| ------------------ | ------------ | --------------------- |
 | `-l, --log <path>` | 日志文件路径 | `~/.ncm-memories.log` |
 
 ## 缓存目录
 
-| 系统 | 路径 |
-|------|------|
-| macOS | `~/Library/Containers/com.netease.163music/Data/Caches/online_play_cache` |
-| Windows | `%LOCALAPPDATA%\Netease\CloudMusic\Cache\Cache` |
-| Linux | `~/.cache/netease-cloud-music/CachedSongs` |
+| 系统    | 路径                                                                      |
+| ------- | ------------------------------------------------------------------------- |
+| macOS   | `~/Library/Containers/com.netease.163music/Data/Caches/online_play_cache` |
+| Windows | `%LOCALAPPDATA%\Netease\CloudMusic\Cache\Cache`                           |
+| Linux   | `~/.cache/netease-cloud-music/CachedSongs`                                |
 
 ## 输出文件
 
