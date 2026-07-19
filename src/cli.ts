@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { Command } from 'commander';
 import chokidar from 'chokidar';
-import { getDefaultCacheDir, processFile } from './core';
+import { getDefaultCacheDir, getDefaultOutputDir, processFile } from './core';
 import { Logger, createDaemonLogger } from './logger';
 import pkg from '../package.json';
 
@@ -46,6 +46,7 @@ function removePidFile(): void {
 }
 
 function createProgram(): Command {
+  const defaultOutputDir = getDefaultOutputDir();
   const program = new Command()
     .name('ncm-memories')
     .description('提取网易云音乐缓存')
@@ -55,7 +56,7 @@ function createProgram(): Command {
     .command('extract')
     .description('提取所有缓存文件')
     .option('-c, --cache <path>', '缓存目录', getDefaultCacheDir())
-    .option('-o, --output <path>', '输出目录', './output')
+    .option('-o, --output <path>', '输出目录', defaultOutputDir)
     .option('-f, --force', '覆盖已存在的文件', false)
     .action(async (opts) => {
       const log = new Logger();
@@ -105,7 +106,7 @@ function createProgram(): Command {
     .command('watch')
     .description('监听缓存目录')
     .option('-c, --cache <path>', '缓存目录', getDefaultCacheDir())
-    .option('-o, --output <path>', '输出目录', './output')
+    .option('-o, --output <path>', '输出目录', defaultOutputDir)
     .option('-f, --force', '覆盖已存在的文件', false)
     .action(async (opts) => {
       const isDaemon = process.env.NCM_DAEMON === '1';
@@ -161,7 +162,7 @@ function createProgram(): Command {
     .command('start')
     .description('后台启动监听（日志写入文件）')
     .option('-c, --cache <path>', '缓存目录', getDefaultCacheDir())
-    .option('-o, --output <path>', '输出目录', './output')
+    .option('-o, --output <path>', '输出目录', defaultOutputDir)
     .option('-l, --log <path>', '日志文件路径', DEFAULT_LOG_PATH)
     .option('-f, --force', '覆盖已存在的文件', false)
     .action(async (opts) => {

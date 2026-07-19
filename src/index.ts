@@ -5,6 +5,7 @@ export {
   convertToMp3,
   processFile,
   getDefaultCacheDir,
+  getDefaultOutputDir,
   sanitizeFilename,
   CACHE_DIRS,
   type AudioFormat,

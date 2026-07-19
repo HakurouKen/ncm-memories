@@ -27,6 +27,7 @@ export interface DecryptedFile {
 }
 
 const XOR_KEY = 0xa3;
+const DEFAULT_OUTPUT_DIRNAME = 'NCM Memories';
 
 /** 通过检查文件头魔数检测音频格式 */
 export function detectAudioFormat(data: Buffer): AudioFormat {
@@ -97,6 +98,45 @@ export const CACHE_DIRS: Record<string, string> = {
 /** 获取当前平台的默认缓存目录 */
 export function getDefaultCacheDir(): string {
   return CACHE_DIRS[process.platform] || CACHE_DIRS.linux;
+}
+
+/** 获取当前平台的默认输出目录 */
+export function getDefaultOutputDir(): string {
+  if (process.platform === 'win32') {
+    let musicDir = path.win32.join(os.homedir(), 'Music');
+    try {
+      const resolved = cp
+        .execFileSync(
+          'powershell.exe',
+          [
+            '-NoProfile',
+            '-NonInteractive',
+            '-Command',
+            '[Environment]::GetFolderPath([Environment+SpecialFolder]::MyMusic)',
+          ],
+          { encoding: 'utf8', windowsHide: true },
+        )
+        .trim();
+      if (resolved) musicDir = resolved;
+    } catch {}
+    return path.win32.join(musicDir, DEFAULT_OUTPUT_DIRNAME);
+  }
+
+  if (process.platform === 'linux') {
+    let musicDir = path.join(os.homedir(), 'Music');
+    try {
+      const resolved = cp
+        .execFileSync('xdg-user-dir', ['MUSIC'], {
+          encoding: 'utf8',
+          stdio: ['ignore', 'pipe', 'ignore'],
+        })
+        .trim();
+      if (resolved) musicDir = resolved;
+    } catch {}
+    return path.join(musicDir, DEFAULT_OUTPUT_DIRNAME);
+  }
+
+  return path.join(os.homedir(), 'Music', DEFAULT_OUTPUT_DIRNAME);
 }
 
 /** 清理文件名中的非法字符 */

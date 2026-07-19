@@ -66,11 +66,11 @@ ncm-memories start -l ~/music.log     # 指定日志文件
 
 ### 通用选项
 
-| 选项                  | 说明             | 默认值           |
-| --------------------- | ---------------- | ---------------- |
-| `-c, --cache <path>`  | 缓存目录         | 系统默认缓存目录 |
-| `-o, --output <path>` | 输出目录         | `./output`       |
-| `-f, --force`         | 覆盖已存在的文件 | `false`          |
+| 选项                  | 说明             | 默认值                          |
+| --------------------- | ---------------- | ------------------------------- |
+| `-c, --cache <path>`  | 缓存目录         | 系统默认缓存目录                |
+| `-o, --output <path>` | 输出目录         | 系统音乐目录下的 `NCM Memories` |
+| `-f, --force`         | 覆盖已存在的文件 | `false`                         |
 
 ### start 命令选项
 
@@ -85,6 +85,17 @@ ncm-memories start -l ~/music.log     # 指定日志文件
 | macOS   | `~/Library/Containers/com.netease.163music/Data/Caches/online_play_cache` |
 | Windows | `%LOCALAPPDATA%\Netease\CloudMusic\Cache\Cache`                           |
 | Linux   | `~/.cache/netease-cloud-music/CachedSongs`                                |
+
+## 输出目录
+
+| 系统      | 默认路径                          |
+| --------- | --------------------------------- |
+| macOS     | `~/Music/NCM Memories`            |
+| Windows   | 系统“音乐”目录下的 `NCM Memories` |
+| Linux     | XDG 音乐目录下的 `NCM Memories`   |
+| 其他 Unix | `~/Music/NCM Memories`            |
+
+Windows 会尊重系统“音乐”目录的重定向，无法解析时回退到 `%USERPROFILE%\Music\NCM Memories`；Linux 会优先使用 `xdg-user-dir MUSIC`，无法解析时回退到 `~/Music/NCM Memories`。显式传入 `--output` 时始终使用用户指定的目录。
 
 ## 输出文件
 
