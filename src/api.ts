@@ -78,10 +78,10 @@ export async function fetchSongInfo(id: string): Promise<SongInfo> {
     artists: cnt
       .find("p.des")
       .first()
-      .find("a")
+      .find("a.s-fc7, span.s-fc7")
       .toArray()
       .map((el) => $(el).text().trim()),
-    album: cnt.find("p.des").eq(1).find("a").text().trim(),
+    album: cnt.find("p.des").eq(1).find("a.s-fc7, span.s-fc7").text().trim(),
     cover: $(".cvrwrap img").attr("data-src") || $(".cvrwrap img").attr("src") || "",
     year,
   };

@@ -11,13 +11,37 @@ describe("api", () => {
       text: () =>
         Promise.resolve(`
         <div class="cnt"><div class="tit"><em>Test</em></div>
-        <p class="des"><a>Artist</a></p><p class="des"><a>Album</a></p></div>
+        <p class="des"><a class="s-fc7">Artist</a></p>
+        <p class="des"><a class="s-fc7">Album</a></p></div>
         <div class="cvrwrap"><img data-src="cover.jpg"></div>
       `),
     } as Response);
     const info = await fetchSongInfo("123");
     expect(info.title).toBe("Test");
     expect(info.artists).toEqual(["Artist"]);
+  });
+
+  it("fetches song info from span elements", async () => {
+    vi.mocked(fetch).mockResolvedValueOnce({
+      ok: true,
+      text: () =>
+        Promise.resolve(`
+        <div class="cnt"><div class="tit"><em>Span Song</em></div>
+        <p class="des">歌手：<span title="Artist One / Artist Two">
+          <span class="s-fc7">Artist One</span> / <span class="s-fc7">Artist Two</span>
+        </span></p>
+        <p class="des">所属专辑：<span title="Span Album">
+          <span class="s-fc7">Span Album</span>
+        </span></p></div>
+      `),
+    } as Response);
+
+    const info = await fetchSongInfo("456");
+
+    expect(info).toMatchObject({
+      artists: ["Artist One", "Artist Two"],
+      album: "Span Album",
+    });
   });
 
   it("merges lyrics", () => {
