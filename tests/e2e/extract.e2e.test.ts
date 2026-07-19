@@ -23,6 +23,11 @@ interface CacheDirectoryState {
   files: string[];
 }
 
+interface ExtractOutput {
+  outputDir: string;
+  result: CommandResult;
+}
+
 function isNodeError(error: unknown): error is NodeJS.ErrnoException {
   return error instanceof Error;
 }
@@ -43,9 +48,27 @@ async function inspectCacheDirectory(cacheDir: string): Promise<CacheDirectorySt
 
 async function findNestedCacheFiles(cacheDir: string): Promise<string[]> {
   const nestedFiles: string[] = [];
-  for await (const filePath of fsp.glob(path.join(cacheDir, '**', '*.uc!'))) {
-    if (path.dirname(filePath) !== cacheDir) nestedFiles.push(filePath);
-  }
+
+  const visit = async (currentDir: string): Promise<void> => {
+    const entries = await fsp.readdir(currentDir, { withFileTypes: true });
+    await Promise.all(
+      entries.map(async (entry) => {
+        const entryPath = path.join(currentDir, entry.name);
+        if (entry.isDirectory()) {
+          await visit(entryPath);
+        } else if (entry.name.endsWith('.uc!') && (entry.isFile() || entry.isSymbolicLink())) {
+          nestedFiles.push(entryPath);
+        }
+      }),
+    );
+  };
+
+  const entries = await fsp.readdir(cacheDir, { withFileTypes: true });
+  await Promise.all(
+    entries
+      .filter((entry) => entry.isDirectory())
+      .map((entry) => visit(path.join(cacheDir, entry.name))),
+  );
   return nestedFiles.sort();
 }
 
@@ -132,6 +155,21 @@ async function runExtract(cacheDir: string | undefined, outputDir: string): Prom
   return runCommand(process.execPath, args);
 }
 
+async function withTemporaryExtractOutput(
+  cacheDir: string | undefined,
+  verify: (output: ExtractOutput) => Promise<void>,
+): Promise<void> {
+  const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'ncm-memories-e2e-'));
+  const outputDir = path.join(tempDir, 'output');
+
+  try {
+    const result = await runExtract(cacheDir, outputDir);
+    await verify({ outputDir, result });
+  } finally {
+    await fsp.rm(tempDir, { recursive: true, force: true });
+  }
+}
+
 async function listOutputFiles(outputDir: string, extension: string): Promise<string[]> {
   try {
     const entries = await fsp.readdir(outputDir, { withFileTypes: true });
@@ -213,27 +251,24 @@ describe('extract CLI 在线 E2E', () => {
     expect(cache.exists, `NCM_E2E_CACHE_DIR 不存在: ${cacheDir}`).toBe(true);
     expect(cache.files.length, `NCM_E2E_CACHE_DIR 没有 .uc! 文件: ${cacheDir}`).toBeGreaterThan(0);
 
-    const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'ncm-memories-e2e-'));
-    const outputDir = path.join(tempDir, 'output');
+    await withTemporaryExtractOutput(
+      configuredCacheDir ? cacheDir : undefined,
+      async ({ outputDir, result }) => {
+        const mp3Files = await listOutputFiles(outputDir, '.mp3');
+        const expectedCount = new Set(cache.files.map(getSongId)).size;
+        const diagnostics = formatCommandResult(result);
 
-    try {
-      const result = await runExtract(configuredCacheDir ? cacheDir : undefined, outputDir);
-      const mp3Files = await listOutputFiles(outputDir, '.mp3');
-      const expectedCount = new Set(cache.files.map(getSongId)).size;
-      const diagnostics = formatCommandResult(result);
-
-      expect(mp3Files.length, `生成的 MP3 数量应等于不同歌曲 ID 的数量\n${diagnostics}`).toBe(
-        expectedCount,
-      );
-      for (const mp3File of mp3Files) {
-        // 顺序检查便于将错误准确归因到具体输出文件
-        // oxlint-disable-next-line no-await-in-loop
-        await expectPlayableMp3(mp3File, diagnostics);
-        expectBasicId3(mp3File);
-      }
-    } finally {
-      await fsp.rm(tempDir, { recursive: true, force: true });
-    }
+        expect(mp3Files.length, `生成的 MP3 数量应等于不同歌曲 ID 的数量\n${diagnostics}`).toBe(
+          expectedCount,
+        );
+        for (const mp3File of mp3Files) {
+          // 顺序检查便于将错误准确归因到具体输出文件
+          // oxlint-disable-next-line no-await-in-loop
+          await expectPlayableMp3(mp3File, diagnostics);
+          expectBasicId3(mp3File);
+        }
+      },
+    );
   });
 
   it('从 live-cache 批量生成带完整在线信息的 MP3 和歌词', { retry: 1 }, async (context) => {
@@ -251,11 +286,7 @@ describe('extract CLI 在线 E2E', () => {
       context.skip(`在线金丝雀目录不存在或没有 .uc! 文件: ${LIVE_CACHE_DIR}`);
     }
 
-    const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'ncm-memories-live-e2e-'));
-    const outputDir = path.join(tempDir, 'output');
-
-    try {
-      const result = await runExtract(LIVE_CACHE_DIR, outputDir);
+    await withTemporaryExtractOutput(LIVE_CACHE_DIR, async ({ outputDir, result }) => {
       const mp3Files = await listOutputFiles(outputDir, '.mp3');
       const lrcFiles = await listOutputFiles(outputDir, '.lrc');
       const diagnostics = formatCommandResult(result);
@@ -283,8 +314,6 @@ describe('extract CLI 在线 E2E', () => {
         // oxlint-disable-next-line no-await-in-loop
         await expectNonEmptyLyrics(lrcFile);
       }
-    } finally {
-      await fsp.rm(tempDir, { recursive: true, force: true });
-    }
+    });
   });
 });

@@ -45,7 +45,7 @@ pnpm start stop       # 停止守护进程
 ### 测试
 
 ```bash
-pnpm test                           # 运行所有测试
+pnpm test                           # 运行所有离线测试
 pnpm test:watch                     # 监听模式
 pnpm test src/core.test.ts          # 单个测试文件
 pnpm test -- -t "detects MP3"       # 运行匹配的测试
@@ -184,9 +184,10 @@ try {
 - 在线 E2E 与默认测试分离，通过 `pnpm test:e2e` 显式运行
 - 用户提供的真实缓存放在 `tests/fixtures/live-cache/` 顶层；该目录被 Git 忽略，禁止提交其中的 `.uc!`、生成的音频或歌词
 - `NCM_E2E_CACHE_DIR` 可指定用户真实缓存目录；未设置时使用当前平台默认目录
-- 真实缓存目录不存在或没有 `.uc!` 时跳过对应场景；在线金丝雀夹具不存在或为空时也跳过
-- 在线金丝雀夹具必须全部具有元数据、封面和歌词，测试只断言这些数据存在，不比较具体内容
-- 测试发现范围由根目录的 `vitest.config.ts` 统一配置
+- 未设置 `NCM_E2E_CACHE_DIR` 时，默认缓存目录不存在或没有 `.uc!` 则跳过；显式配置的目录无效、不可读或为空时失败
+- 真实缓存场景要求不同歌曲 ID 数等于生成的 MP3 数，且每个 MP3 可播放并具有基础 ID3；歌词和封面可选
+- 在线金丝雀夹具不存在或为空时跳过；输入数必须等于 MP3 和 LRC 数，所有 MP3 均可播放并具有元数据、封面和歌词，同时拒绝 `Unknown` 降级占位符，但不比较预期内容
+- 默认测试和在线 E2E 的发现范围分别由根目录的 `vitest.config.ts`、`vitest.e2e.config.ts` 配置
 
 ### 测试结构
 
