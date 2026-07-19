@@ -19,13 +19,13 @@ src/
 
 ### 模块职责
 
-| 模块 | 导出 | 说明 |
-|------|------|------|
-| `core.ts` | `decryptCacheFile`, `detectAudioFormat`, `convertToMp3`, `processFile`, `getDefaultCacheDir`, `sanitizeFilename`, `CACHE_DIRS` | 核心文件处理逻辑 |
-| `api.ts` | `fetchSongInfo`, `fetchLyrics`, `mergeLyrics`, `lrcToPlainText`, `saveLyrics`, `writeId3Tags` | 网易云 API 和 ID3 标签 |
-| `logger.ts` | `Logger`, `createDaemonLogger` | 控制台日志 |
-| `cli.ts` | （不导出） | CLI 入口 |
-| `index.ts` | 重新导出 core 和 api | 库公共 API |
+| 模块        | 导出                                                                                                                           | 说明                   |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------- |
+| `core.ts`   | `decryptCacheFile`, `detectAudioFormat`, `convertToMp3`, `processFile`, `getDefaultCacheDir`, `sanitizeFilename`, `CACHE_DIRS` | 核心文件处理逻辑       |
+| `api.ts`    | `fetchSongInfo`, `fetchLyrics`, `mergeLyrics`, `lrcToPlainText`, `saveLyrics`, `writeId3Tags`                                  | 网易云 API 和 ID3 标签 |
+| `logger.ts` | `Logger`, `createDaemonLogger`                                                                                                 | 控制台日志             |
+| `cli.ts`    | （不导出）                                                                                                                     | CLI 入口               |
+| `index.ts`  | 重新导出 core 和 api                                                                                                           | 库公共 API             |
 
 ## 命令
 
@@ -73,24 +73,25 @@ pnpm start --help                        # CLI 帮助
 
 ```typescript
 // 1. Node.js 内置模块 - 使用 'node:' 前缀，使用默认导入别名
-import cp from "node:child_process";
-import fs from "node:fs";
-import fsp from "node:fs/promises";
-import path from "node:path";
-import os from "node:os";
-import crypto from "node:crypto";
+import cp from 'node:child_process';
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
+import crypto from 'node:crypto';
 
 // 2. 外部依赖
-import { Command } from "commander";
-import * as cheerio from "cheerio";
-import colors from "picocolors";
+import { Command } from 'commander';
+import * as cheerio from 'cheerio';
+import colors from 'picocolors';
 
 // 3. 本地模块（不带 .js 后缀 - 由打包器处理）
-import { decryptCacheFile } from "./core";
-import { fetchSongInfo, type SongInfo } from "./api";
+import { decryptCacheFile } from './core';
+import { fetchSongInfo, type SongInfo } from './api';
 ```
 
 **Node.js 模块导入规则**:
+
 - 始终使用 `node:` 前缀
 - 使用默认导入而非解构: `import fs from "node:fs"` 而非 `import { readFileSync } from "node:fs"`
 - promises API 使用 `fsp` 别名: `import fsp from "node:fs/promises"`
@@ -185,10 +186,10 @@ describe('module', () => {
   it('does something specific', async () => {
     // Arrange
     const input = Buffer.from([0x49, 0x44, 0x33]);
-    
+
     // Act
     const result = detectFormat(input);
-    
+
     // Assert
     expect(result).toBe('mp3');
   });
@@ -201,7 +202,7 @@ describe('module', () => {
 // Mock fetch 响应
 vi.mocked(fetch).mockResolvedValueOnce({
   ok: true,
-  text: () => Promise.resolve('<html>...</html>')
+  text: () => Promise.resolve('<html>...</html>'),
 } as Response);
 
 // 集成测试的临时文件
@@ -213,17 +214,17 @@ await rm(testDir, { recursive: true, force: true });
 
 ## 主要依赖
 
-| 包 | 用途 |
-|---|------|
-| `commander` | CLI 框架 |
-| `chokidar` | 文件监听 |
-| `cheerio` | HTML 解析获取歌曲信息 |
-| `node-id3` | ID3 标签写入 |
-| `picocolors` | 终端颜色 |
-| `user-agents` | 随机 User Agent 生成 |
-| `vitest` | 测试框架 |
-| `tsdown` | 打包器（基于 rolldown） |
-| `tsx` | 开发时 TypeScript 执行 |
+| 包            | 用途                    |
+| ------------- | ----------------------- |
+| `commander`   | CLI 框架                |
+| `chokidar`    | 文件监听                |
+| `cheerio`     | HTML 解析获取歌曲信息   |
+| `node-id3`    | ID3 标签写入            |
+| `picocolors`  | 终端颜色                |
+| `user-agents` | 随机 User Agent 生成    |
+| `vitest`      | 测试框架                |
+| `tsdown`      | 打包器（基于 rolldown） |
+| `tsx`         | 开发时 TypeScript 执行  |
 
 ## 外部依赖
 

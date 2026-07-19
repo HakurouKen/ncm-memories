@@ -2,8 +2,23 @@
   "name": "ncm-memories",
   "version": "1.0.0",
   "description": "Extract NetEase Cloud Music cache files with ID3 tags and lyrics",
+  "keywords": [
+    "cache",
+    "extractor",
+    "id3",
+    "lyrics",
+    "music",
+    "netease"
+  ],
+  "license": "MIT",
+  "author": "",
+  "bin": {
+    "ncm-memories": "dist/cli.mjs"
+  },
+  "files": [
+    "dist"
+  ],
   "type": "module",
-  "packageManager": "pnpm@10.33.0",
   "main": "dist/index.mjs",
   "types": "dist/index.d.mts",
   "exports": {
@@ -12,12 +27,6 @@
       "types": "./dist/index.d.mts"
     }
   },
-  "bin": {
-    "ncm-memories": "dist/cli.mjs"
-  },
-  "files": [
-    "dist"
-  ],
   "scripts": {
     "dev": "tsx src/index.ts",
     "build": "tsdown",
@@ -32,20 +41,6 @@
     "preinstall": "npx only-allow pnpm",
     "prepublishOnly": "pnpm run build",
     "prepare": "husky"
-  },
-  "keywords": [
-    "netease",
-    "music",
-    "cache",
-    "extractor",
-    "id3",
-    "lyrics"
-  ],
-  "author": "",
-  "license": "MIT",
-  "engines": {
-    "node": ">=22.0.0",
-    "pnpm": ">=10.0.0"
   },
   "dependencies": {
     "cheerio": "^1.2.0",
@@ -69,5 +64,10 @@
     "tsdown": "^0.20.1",
     "tsx": "^4.21.0",
     "vitest": "^4.0.18"
-  }
+  },
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "packageManager": "pnpm@10.33.0"
 }

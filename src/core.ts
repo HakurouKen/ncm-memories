@@ -1,8 +1,8 @@
-import cp from "node:child_process";
-import fs from "node:fs";
-import fsp from "node:fs/promises";
-import path from "node:path";
-import os from "node:os";
+import cp from 'node:child_process';
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import path from 'node:path';
+import os from 'node:os';
 import {
   fetchSongInfo,
   fetchLyrics,
@@ -11,10 +11,10 @@ import {
   saveLyrics,
   writeId3Tags,
   type SongInfo,
-} from "./api";
+} from './api';
 
 /** 支持的音频格式 */
-export type AudioFormat = "mp3" | "flac" | "m4a";
+export type AudioFormat = 'mp3' | 'flac' | 'm4a';
 
 /** 解密后的缓存文件 */
 export interface DecryptedFile {
@@ -30,51 +30,51 @@ const XOR_KEY = 0xa3;
 
 /** 通过检查文件头魔数检测音频格式 */
 export function detectAudioFormat(data: Buffer): AudioFormat {
-  if (data[0] === 0x49 && data[1] === 0x44 && data[2] === 0x33) return "mp3";
-  if (data[0] === 0xff && [0xfa, 0xfb, 0xf2, 0xf3].includes(data[1])) return "mp3";
-  if (data[0] === 0x66 && data[1] === 0x4c && data[2] === 0x61 && data[3] === 0x43) return "flac";
-  if (data[4] === 0x66 && data[5] === 0x74 && data[6] === 0x79 && data[7] === 0x70) return "m4a";
-  return "m4a";
+  if (data[0] === 0x49 && data[1] === 0x44 && data[2] === 0x33) return 'mp3';
+  if (data[0] === 0xff && [0xfa, 0xfb, 0xf2, 0xf3].includes(data[1])) return 'mp3';
+  if (data[0] === 0x66 && data[1] === 0x4c && data[2] === 0x61 && data[3] === 0x43) return 'flac';
+  if (data[4] === 0x66 && data[5] === 0x74 && data[6] === 0x79 && data[7] === 0x70) return 'm4a';
+  return 'm4a';
 }
 
 /** 使用 XOR 解密网易云音乐缓存文件 (.uc!) */
 export async function decryptCacheFile(filePath: string): Promise<DecryptedFile> {
-  const filename = path.basename(filePath, ".uc!");
-  const parts = filename.split("-_-_");
+  const filename = path.basename(filePath, '.uc!');
+  const parts = filename.split('-_-_');
   const encryptedData = await fsp.readFile(filePath);
   const data = Buffer.from(encryptedData.map((b: number) => b ^ XOR_KEY));
   return {
     songId: parts[0] || filename,
-    bitrate: parts[1] || "unknown",
+    bitrate: parts[1] || 'unknown',
     data,
   };
 }
 
 /** 使用 FFmpeg 将音频转换为 MP3 格式 */
 export async function convertToMp3(inputBuffer: Buffer, inputFormat: AudioFormat): Promise<Buffer> {
-  if (inputFormat === "mp3") return inputBuffer;
+  if (inputFormat === 'mp3') return inputBuffer;
 
-  const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), "ncm-"));
+  const tempDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'ncm-'));
   const inputPath = path.join(tempDir, `input.${inputFormat}`);
-  const outputPath = path.join(tempDir, "output.mp3");
+  const outputPath = path.join(tempDir, 'output.mp3');
 
   try {
     await fsp.writeFile(inputPath, inputBuffer);
     await new Promise<void>((resolve, reject) => {
-      const ffmpeg = cp.spawn("ffmpeg", [
-        "-i",
+      const ffmpeg = cp.spawn('ffmpeg', [
+        '-i',
         inputPath,
-        "-acodec",
-        "libmp3lame",
-        "-q:a",
-        "0",
-        "-y",
+        '-acodec',
+        'libmp3lame',
+        '-q:a',
+        '0',
+        '-y',
         outputPath,
       ]);
-      ffmpeg.on("close", (code: number) =>
+      ffmpeg.on('close', (code: number) =>
         code === 0 ? resolve() : reject(new Error(`ffmpeg 转换失败: ${code}`)),
       );
-      ffmpeg.on("error", reject);
+      ffmpeg.on('error', reject);
     });
     return fs.readFileSync(outputPath);
   } finally {
@@ -88,10 +88,10 @@ export async function convertToMp3(inputBuffer: Buffer, inputFormat: AudioFormat
 export const CACHE_DIRS: Record<string, string> = {
   darwin: path.join(
     os.homedir(),
-    "Library/Containers/com.netease.163music/Data/Caches/online_play_cache",
+    'Library/Containers/com.netease.163music/Data/Caches/online_play_cache',
   ),
-  win32: path.join(os.homedir(), "AppData/Local/Netease/CloudMusic/Cache/Cache"),
-  linux: path.join(os.homedir(), ".cache/netease-cloud-music/CachedSongs"),
+  win32: path.join(os.homedir(), 'AppData/Local/Netease/CloudMusic/Cache/Cache'),
+  linux: path.join(os.homedir(), '.cache/netease-cloud-music/CachedSongs'),
 };
 
 /** 获取当前平台的默认缓存目录 */
@@ -101,7 +101,7 @@ export function getDefaultCacheDir(): string {
 
 /** 清理文件名中的非法字符 */
 export function sanitizeFilename(name: string): string {
-  return name.replace(/[<>:"/\\|?*]/g, "_").trim();
+  return name.replace(/[<>:"/\\|?*]/g, '_').trim();
 }
 
 /** 检查文件是否存在 */
@@ -154,14 +154,14 @@ export async function processFile(
       info = {
         id: decrypted.songId,
         title: decrypted.songId,
-        artists: ["Unknown"],
-        album: "Unknown",
-        cover: "",
-        year: "",
+        artists: ['Unknown'],
+        album: 'Unknown',
+        cover: '',
+        year: '',
       };
     }
 
-    const artist = info.artists.join(", ");
+    const artist = info.artists.join(', ');
     const filename = sanitizeFilename(`${artist} - ${info.title}`);
     const outputPath = path.join(outputDir, `${filename}.mp3`);
 
@@ -173,13 +173,13 @@ export async function processFile(
     await fsp.mkdir(path.dirname(outputPath), { recursive: true });
 
     const format = detectAudioFormat(decrypted.data);
-    let audio = format !== "mp3" ? await convertToMp3(decrypted.data, format) : decrypted.data;
+    let audio = format !== 'mp3' ? await convertToMp3(decrypted.data, format) : decrypted.data;
 
     const lyrics = await fetchLyrics(decrypted.songId).catch(() => null);
     let cover: Buffer | undefined;
     if (info.cover) {
       try {
-        const res = await fetch(info.cover.replace(/\?.*$/, ""));
+        const res = await fetch(info.cover.replace(/\?.*$/, ''));
         if (res.ok) cover = Buffer.from(await res.arrayBuffer());
       } catch {}
     }

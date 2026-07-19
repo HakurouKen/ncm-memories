@@ -11,7 +11,7 @@ export {
   type DecryptedFile,
   type ProcessResult,
   type ProcessOptions,
-} from "./core";
+} from './core';
 
 // API 功能
 export {
@@ -23,4 +23,4 @@ export {
   writeId3Tags,
   type SongInfo,
   type Lyrics,
-} from "./api";
+} from './api';

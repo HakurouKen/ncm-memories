@@ -1,16 +1,16 @@
-import cp from "node:child_process";
-import fs from "node:fs";
-import fsp from "node:fs/promises";
-import os from "node:os";
-import path from "node:path";
-import { Command } from "commander";
-import chokidar from "chokidar";
-import { getDefaultCacheDir, processFile } from "./core";
-import { Logger, createDaemonLogger } from "./logger";
-import pkg from "../package.json";
+import cp from 'node:child_process';
+import fs from 'node:fs';
+import fsp from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { Command } from 'commander';
+import chokidar from 'chokidar';
+import { getDefaultCacheDir, processFile } from './core';
+import { Logger, createDaemonLogger } from './logger';
+import pkg from '../package.json';
 
-const PID_FILENAME = ".ncm-memories.pid";
-const DEFAULT_LOG_PATH = path.join(os.homedir(), ".ncm-memories.log");
+const PID_FILENAME = '.ncm-memories.pid';
+const DEFAULT_LOG_PATH = path.join(os.homedir(), '.ncm-memories.log');
 
 /** 获取 PID 文件路径（当前目录） */
 function getPidPath(): string {
@@ -22,7 +22,7 @@ function getDaemonPid(): number | null {
   const pidPath = getPidPath();
   if (!fs.existsSync(pidPath)) return null;
 
-  const pid = parseInt(fs.readFileSync(pidPath, "utf-8"), 10);
+  const pid = parseInt(fs.readFileSync(pidPath, 'utf-8'), 10);
   try {
     process.kill(pid, 0); // signal 0 检查进程是否存在
     return pid;
@@ -47,27 +47,27 @@ function removePidFile(): void {
 
 function createProgram(): Command {
   const program = new Command()
-    .name("ncm-memories")
-    .description("提取网易云音乐缓存")
+    .name('ncm-memories')
+    .description('提取网易云音乐缓存')
     .version(pkg.version);
 
   program
-    .command("extract")
-    .description("提取所有缓存文件")
-    .option("-c, --cache <path>", "缓存目录", getDefaultCacheDir())
-    .option("-o, --output <path>", "输出目录", "./output")
-    .option("-f, --force", "覆盖已存在的文件", false)
+    .command('extract')
+    .description('提取所有缓存文件')
+    .option('-c, --cache <path>', '缓存目录', getDefaultCacheDir())
+    .option('-o, --output <path>', '输出目录', './output')
+    .option('-f, --force', '覆盖已存在的文件', false)
     .action(async (opts) => {
       const log = new Logger();
 
       log.info(`缓存: ${opts.cache}`);
       log.info(`输出: ${opts.output}`);
-      if (opts.force) log.info("强制覆盖: 是");
+      if (opts.force) log.info('强制覆盖: 是');
 
       const files: string[] = [];
-      for await (const f of fsp.glob(path.join(opts.cache, "*.uc!"))) files.push(f);
+      for await (const f of fsp.glob(path.join(opts.cache, '*.uc!'))) files.push(f);
       if (!files.length) {
-        log.warn("未找到缓存文件");
+        log.warn('未找到缓存文件');
         return;
       }
       log.info(`找到 ${files.length} 个文件`);
@@ -86,27 +86,27 @@ function createProgram(): Command {
         if (r.ok) {
           if (r.skipped) {
             skip++;
-            log.info(`[${i + 1}/${files.length}] 跳过: ${r.path || ""}`);
+            log.info(`[${i + 1}/${files.length}] 跳过: ${r.path || ''}`);
           } else {
             ok++;
-            log.success(`[${i + 1}/${files.length}] ${r.path || "已处理"}`);
+            log.success(`[${i + 1}/${files.length}] ${r.path || '已处理'}`);
           }
         } else {
           fail++;
-          log.error(`[${i + 1}/${files.length}] ${r.error || "未知错误"}`);
+          log.error(`[${i + 1}/${files.length}] ${r.error || '未知错误'}`);
         }
       }
       log.info(`完成: ${ok} 成功, ${skip} 跳过, ${fail} 失败`);
     });
 
   program
-    .command("watch")
-    .description("监听缓存目录")
-    .option("-c, --cache <path>", "缓存目录", getDefaultCacheDir())
-    .option("-o, --output <path>", "输出目录", "./output")
-    .option("-f, --force", "覆盖已存在的文件", false)
+    .command('watch')
+    .description('监听缓存目录')
+    .option('-c, --cache <path>', '缓存目录', getDefaultCacheDir())
+    .option('-o, --output <path>', '输出目录', './output')
+    .option('-f, --force', '覆盖已存在的文件', false)
     .action(async (opts) => {
-      const isDaemon = process.env.NCM_DAEMON === "1";
+      const isDaemon = process.env.NCM_DAEMON === '1';
       const log = isDaemon ? createDaemonLogger() : new Logger();
 
       if (isDaemon) {
@@ -115,8 +115,8 @@ function createProgram(): Command {
       } else {
         log.info(`监听: ${opts.cache}`);
         log.info(`输出: ${opts.output}`);
-        if (opts.force) log.info("强制覆盖: 是");
-        log.info("Ctrl+C 停止");
+        if (opts.force) log.info('强制覆盖: 是');
+        log.info('Ctrl+C 停止');
       }
 
       const processed = new Set<string>();
@@ -126,19 +126,19 @@ function createProgram(): Command {
         awaitWriteFinish: { stabilityThreshold: 2000, pollInterval: 100 },
       });
 
-      watcher.on("add", async (f) => {
-        if (!f.endsWith(".uc!")) return;
+      watcher.on('add', async (f) => {
+        if (!f.endsWith('.uc!')) return;
         const r = await processFile(f, {
           outputDir: opts.output,
           processed,
           force: opts.force,
         });
         if (r.skipped) {
-          log.info(`跳过: ${r.path || ""}`);
+          log.info(`跳过: ${r.path || ''}`);
         } else if (r.ok) {
-          log.success(r.path || "已处理");
+          log.success(r.path || '已处理');
         } else {
-          log.error(r.error || "未知错误");
+          log.error(r.error || '未知错误');
         }
       });
 
@@ -151,17 +151,17 @@ function createProgram(): Command {
         process.exit(0);
       };
 
-      process.on("SIGINT", cleanup);
-      process.on("SIGTERM", cleanup);
+      process.on('SIGINT', cleanup);
+      process.on('SIGTERM', cleanup);
     });
 
   program
-    .command("start")
-    .description("后台启动监听（日志写入文件）")
-    .option("-c, --cache <path>", "缓存目录", getDefaultCacheDir())
-    .option("-o, --output <path>", "输出目录", "./output")
-    .option("-l, --log <path>", "日志文件路径", DEFAULT_LOG_PATH)
-    .option("-f, --force", "覆盖已存在的文件", false)
+    .command('start')
+    .description('后台启动监听（日志写入文件）')
+    .option('-c, --cache <path>', '缓存目录', getDefaultCacheDir())
+    .option('-o, --output <path>', '输出目录', './output')
+    .option('-l, --log <path>', '日志文件路径', DEFAULT_LOG_PATH)
+    .option('-f, --force', '覆盖已存在的文件', false)
     .action(async (opts) => {
       const log = new Logger();
       const existingPid = getDaemonPid();
@@ -175,23 +175,23 @@ function createProgram(): Command {
       await fsp.mkdir(outputDir, { recursive: true });
       await fsp.mkdir(path.dirname(logFilePath), { recursive: true });
       // Node.js 22+ 不再接受 WriteStream 作为 stdio，必须使用文件描述符
-      const logFd = fs.openSync(logFilePath, "a");
+      const logFd = fs.openSync(logFilePath, 'a');
 
       const child = cp.spawn(
         process.execPath,
         [
           process.argv[1],
-          "watch",
-          "-c",
+          'watch',
+          '-c',
           opts.cache,
-          "-o",
+          '-o',
           outputDir,
-          ...(opts.force ? ["-f"] : []),
+          ...(opts.force ? ['-f'] : []),
         ],
         {
           detached: true,
-          stdio: ["ignore", logFd, logFd],
-          env: { ...process.env, NCM_DAEMON: "1" },
+          stdio: ['ignore', logFd, logFd],
+          env: { ...process.env, NCM_DAEMON: '1' },
         },
       );
 
@@ -205,18 +205,18 @@ function createProgram(): Command {
     });
 
   program
-    .command("stop")
-    .description("停止后台监听")
+    .command('stop')
+    .description('停止后台监听')
     .action(() => {
       const log = new Logger();
       const pid = getDaemonPid();
       if (pid === null) {
-        log.info("守护进程未运行");
+        log.info('守护进程未运行');
         process.exit(0);
       }
 
       log.info(`正在停止守护进程 (PID: ${pid})...`);
-      process.kill(pid, "SIGTERM");
+      process.kill(pid, 'SIGTERM');
 
       const maxWait = 5000;
       const start = Date.now();
@@ -226,16 +226,16 @@ function createProgram(): Command {
           if (Date.now() - start >= maxWait) {
             clearInterval(checkInterval);
             try {
-              process.kill(pid, "SIGKILL");
+              process.kill(pid, 'SIGKILL');
             } catch {}
             removePidFile();
-            log.warn("守护进程已强制停止");
+            log.warn('守护进程已强制停止');
             process.exit(0);
           }
         } catch {
           clearInterval(checkInterval);
           removePidFile();
-          log.success("守护进程已停止");
+          log.success('守护进程已停止');
           process.exit(0);
         }
       }, 100);

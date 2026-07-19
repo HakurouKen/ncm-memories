@@ -1,6 +1,6 @@
-import colors from "picocolors";
+import colors from 'picocolors';
 
-export type LogLevel = "debug" | "info" | "success" | "warn" | "error";
+export type LogLevel = 'debug' | 'info' | 'success' | 'warn' | 'error';
 
 export interface LoggerOptions {
   timestamp?: boolean;
@@ -13,11 +13,11 @@ interface Badge {
 }
 
 const BADGES: Record<LogLevel, Badge> = {
-  debug: { text: "DEBUG", color: colors.gray },
-  info: { text: "INFO", color: colors.cyan },
-  success: { text: "OK", color: colors.green },
-  warn: { text: "WARN", color: colors.yellow },
-  error: { text: "FAIL", color: colors.red },
+  debug: { text: 'DEBUG', color: colors.gray },
+  info: { text: 'INFO', color: colors.cyan },
+  success: { text: 'OK', color: colors.green },
+  warn: { text: 'WARN', color: colors.yellow },
+  error: { text: 'FAIL', color: colors.red },
 };
 
 export class Logger {
@@ -39,29 +39,29 @@ export class Logger {
       parts.push(colors.dim(`[${new Date().toISOString()}]`));
     }
     parts.push(colorFn(`[${badge.text}]`));
-    parts.push(messages.map((m) => (typeof m === "string" ? m : String(m))).join(" "));
+    parts.push(messages.map((m) => (typeof m === 'string' ? m : String(m))).join(' '));
 
-    return parts.join(" ");
+    return parts.join(' ');
   }
 
   debug(...messages: unknown[]): void {
-    console.log(this.format("debug", messages));
+    console.log(this.format('debug', messages));
   }
 
   info(...messages: unknown[]): void {
-    console.log(this.format("info", messages));
+    console.log(this.format('info', messages));
   }
 
   success(...messages: unknown[]): void {
-    console.log(this.format("success", messages));
+    console.log(this.format('success', messages));
   }
 
   warn(...messages: unknown[]): void {
-    console.warn(this.format("warn", messages));
+    console.warn(this.format('warn', messages));
   }
 
   error(...messages: unknown[]): void {
-    console.error(this.format("error", messages));
+    console.error(this.format('error', messages));
   }
 }
 
