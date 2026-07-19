@@ -78,6 +78,8 @@ function createProgram(): Command {
         fail = 0;
 
       for (let i = 0; i < files.length; i++) {
+        // 顺序处理可控制 API 请求速率并保持日志顺序
+        // oxlint-disable-next-line no-await-in-loop
         const r = await processFile(files[i], {
           outputDir: opts.output,
           processed,
@@ -143,7 +145,7 @@ function createProgram(): Command {
       });
 
       const cleanup = () => {
-        watcher.close();
+        void watcher.close();
         if (isDaemon) {
           removePidFile();
         }

@@ -130,10 +130,11 @@ export function mergeLyrics(original: string, translated?: string): string {
     trans = parse(translated);
   const times = [...new Set([...orig.keys(), ...trans.keys()])].sort();
   return times
-    .flatMap((t) => [
-      ...(orig.get(t) || []).map((l) => `[${t}]${l}`),
-      ...(trans.get(t) || []).filter((l) => l.trim()).map((l) => `[${t}]${l}`),
-    ])
+    .flatMap((t) =>
+      (orig.get(t) || [])
+        .map((l) => `[${t}]${l}`)
+        .concat((trans.get(t) || []).filter((l) => l.trim()).map((l) => `[${t}]${l}`)),
+    )
     .join('\n');
 }
 
