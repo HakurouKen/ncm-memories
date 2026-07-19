@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { fetchSongInfo, mergeLyrics, lrcToPlainText, writeId3Tags } from '../src/api';
+import { fetchSongInfo, mergeLyrics, lrcToPlainText, writeId3Tags } from './api';
 
 describe('api', () => {
   beforeEach(() => vi.stubGlobal('fetch', vi.fn()));

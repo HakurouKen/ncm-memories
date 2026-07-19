@@ -10,11 +10,13 @@
 
 ```
 src/
-├── index.ts   # 库入口，重新导出 core 和 api
-├── cli.ts     # CLI 命令 (extract, watch, start, stop)，守护进程管理
-├── core.ts    # 缓存解密、格式检测、MP3 转换、文件处理
-├── api.ts     # 网易云 API（歌曲信息、歌词）、ID3 标签、歌词工具
-└── logger.ts  # 日志类，支持彩色输出和时间戳
+├── api.ts        # 网易云 API（歌曲信息、歌词）、ID3 标签、歌词工具
+├── api.test.ts   # api.ts 的单元测试
+├── cli.ts        # CLI 命令 (extract, watch, start, stop)，守护进程管理
+├── core.ts       # 缓存解密、格式检测、MP3 转换、文件处理
+├── core.test.ts  # core.ts 的单元测试
+├── index.ts      # 库入口，重新导出 core 和 api
+└── logger.ts     # 日志类，支持彩色输出和时间戳
 ```
 
 ### 模块职责
@@ -45,7 +47,7 @@ pnpm start stop       # 停止守护进程
 ```bash
 pnpm test                           # 运行所有测试
 pnpm test:watch                     # 监听模式
-pnpm test tests/core.test.ts        # 单个测试文件
+pnpm test src/core.test.ts          # 单个测试文件
 pnpm test -- -t "detects MP3"       # 运行匹配的测试
 ```
 
@@ -173,6 +175,13 @@ try {
 
 ## 测试指南
 
+### 测试布局
+
+- 模块单元测试与被测试源码放在同一目录，统一命名为 `*.test.ts`，例如 `src/api.ts` 对应 `src/api.test.ts`
+- 跨模块集成测试放在 `tests/integration/`
+- 端到端测试放在 `tests/e2e/`
+- 测试发现范围由根目录的 `vitest.config.ts` 统一配置
+
 ### 测试结构
 
 ```typescript
@@ -205,11 +214,13 @@ vi.mocked(fetch).mockResolvedValueOnce({
   text: () => Promise.resolve('<html>...</html>'),
 } as Response);
 
-// 集成测试的临时文件
-const testDir = './tests/fixtures';
-await mkdir(testDir, { recursive: true });
-// ... 测试 ...
-await rm(testDir, { recursive: true, force: true });
+// 生成型测试文件使用独立的系统临时目录
+const testDir = await fsp.mkdtemp(path.join(os.tmpdir(), 'ncm-memories-test-'));
+try {
+  // ... 测试 ...
+} finally {
+  await fsp.rm(testDir, { recursive: true, force: true });
+}
 ```
 
 ## 主要依赖
