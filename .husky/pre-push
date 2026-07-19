@@ -1,2 +1,2 @@
 pnpm run typecheck
-pnpm exec oxlint --type-aware
+pnpm exec oxlint --type-aware --disable-nested-config

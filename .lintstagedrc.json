@@ -1,3 +1,6 @@
 {
-  "*.{ts,mts,cts,tsx}": ["oxlint --fix", "oxfmt --write"]
+  "*.{ts,mts,cts,tsx}": [
+    "oxlint --fix --disable-nested-config",
+    "oxfmt --write --disable-nested-config"
+  ]
 }
