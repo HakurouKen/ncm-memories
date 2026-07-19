@@ -4,3 +4,4 @@ dist/
 *.pid
 .DS_Store
 output/
+tests/fixtures/live-cache/

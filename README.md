@@ -128,6 +128,31 @@ const tagged = await writeId3Tags(mp3Buffer, {
 });
 ```
 
+## 测试
+
+```bash
+pnpm test       # 运行离线单元测试和集成测试
+pnpm test:e2e   # 构建后运行真实缓存与在线 API 的 E2E 测试
+```
+
+E2E 测试会运行构建后的 `dist/cli.mjs extract`，需要 Node.js 22、FFmpeg、`ffprobe`
+以及可访问网易云音乐的网络。它包含两个场景：
+
+1. **真实缓存目录**：设置 `NCM_E2E_CACHE_DIR` 时使用该目录，否则使用当前平台的默认网易云缓存目录。测试会一次处理整个目录，不会抽样；默认目录不存在或为空时跳过，显式配置的目录无效或为空时失败。
+2. **在线金丝雀夹具**：读取 `tests/fixtures/live-cache/` 顶层的所有 `.uc!`。目录不存在或为空时跳过；每个夹具都必须对应一首具有元数据、封面和歌词的歌曲。
+
+真实缓存可能包含受版权保护的内容，不应提交到仓库。`tests/fixtures/live-cache/` 已被 Git
+忽略，可按需在本地准备：
+
+```bash
+mkdir -p tests/fixtures/live-cache
+cp /path/to/cache/*.uc! tests/fixtures/live-cache/
+pnpm test:e2e
+```
+
+测试只验证输出文件、基础 ID3、封面和歌词是否存在，不比较具体内容。所有生成的 MP3 和 LRC
+都写入系统临时目录，并在成功或失败后清理。CLI 子进程连续 60 秒没有 stdout 输出时，测试会终止；在线金丝雀批次会整体重试一次。该测试需要人工提供本地缓存，因此不会在 CI 中自动运行。
+
 ## 测试环境
 
 仅在以下环境测试通过：

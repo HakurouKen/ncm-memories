@@ -32,6 +32,7 @@
     "build": "tsdown",
     "start": "node dist/cli.mjs",
     "test": "vitest run",
+    "test:e2e": "pnpm run build && vitest run --config vitest.e2e.config.ts",
     "test:watch": "vitest",
     "lint": "oxlint --disable-nested-config",
     "lint:fix": "oxlint --fix --disable-nested-config",

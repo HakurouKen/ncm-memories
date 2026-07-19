@@ -49,6 +49,7 @@ pnpm test                           # 运行所有测试
 pnpm test:watch                     # 监听模式
 pnpm test src/core.test.ts          # 单个测试文件
 pnpm test -- -t "detects MP3"       # 运行匹配的测试
+pnpm test:e2e                       # 构建后运行真实缓存与在线 API 的 E2E 测试
 ```
 
 ### 开发
@@ -180,6 +181,11 @@ try {
 - 模块单元测试与被测试源码放在同一目录，统一命名为 `*.test.ts`，例如 `src/api.ts` 对应 `src/api.test.ts`
 - 跨模块集成测试放在 `tests/integration/`
 - 端到端测试放在 `tests/e2e/`
+- 在线 E2E 与默认测试分离，通过 `pnpm test:e2e` 显式运行
+- 用户提供的真实缓存放在 `tests/fixtures/live-cache/` 顶层；该目录被 Git 忽略，禁止提交其中的 `.uc!`、生成的音频或歌词
+- `NCM_E2E_CACHE_DIR` 可指定用户真实缓存目录；未设置时使用当前平台默认目录
+- 真实缓存目录不存在或没有 `.uc!` 时跳过对应场景；在线金丝雀夹具不存在或为空时也跳过
+- 在线金丝雀夹具必须全部具有元数据、封面和歌词，测试只断言这些数据存在，不比较具体内容
 - 测试发现范围由根目录的 `vitest.config.ts` 统一配置
 
 ### 测试结构
