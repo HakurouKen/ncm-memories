@@ -25,7 +25,7 @@ describe('core', () => {
 
     try {
       const mp3Header = Buffer.from([0x49, 0x44, 0x33]);
-      const encrypted = Buffer.from(mp3Header.map((b) => b ^ 0xa3));
+      const encrypted = Buffer.from(mp3Header.map((byte) => byte ^ 0xa3));
       const cachePath = path.join(testDir, '12345-_-_320-_-_abc.uc!');
       await fsp.writeFile(cachePath, encrypted);
 
