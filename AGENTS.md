@@ -229,7 +229,7 @@ await rm(testDir, { recursive: true, force: true });
 ## 外部依赖
 
 - **FFmpeg** 必须安装用于音频转换（FLAC/M4A → MP3）
-- Node.js >= 18
+- Node.js >= 22
 
 ## 文件模式
 
