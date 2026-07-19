@@ -3,6 +3,7 @@
     "correctness": "error",
     "perf": "error"
   },
+  "ignorePatterns": ["dist", ".codex", ".claude"],
   "rules": {
     "no-debugger": "error"
   }
