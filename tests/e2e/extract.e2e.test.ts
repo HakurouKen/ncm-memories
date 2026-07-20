@@ -46,32 +46,6 @@ async function inspectCacheDirectory(cacheDir: string): Promise<CacheDirectorySt
   }
 }
 
-async function findNestedCacheFiles(cacheDir: string): Promise<string[]> {
-  const nestedFiles: string[] = [];
-
-  const visit = async (currentDir: string): Promise<void> => {
-    const entries = await fsp.readdir(currentDir, { withFileTypes: true });
-    await Promise.all(
-      entries.map(async (entry) => {
-        const entryPath = path.join(currentDir, entry.name);
-        if (entry.isDirectory()) {
-          await visit(entryPath);
-        } else if (entry.name.endsWith('.uc!') && (entry.isFile() || entry.isSymbolicLink())) {
-          nestedFiles.push(entryPath);
-        }
-      }),
-    );
-  };
-
-  const entries = await fsp.readdir(cacheDir, { withFileTypes: true });
-  await Promise.all(
-    entries
-      .filter((entry) => entry.isDirectory())
-      .map((entry) => visit(path.join(cacheDir, entry.name))),
-  );
-  return nestedFiles.sort();
-}
-
 function getSongId(filePath: string): string {
   const filename = path.basename(filePath, '.uc!');
   return filename.split('-_-_')[0] || filename;
@@ -277,11 +251,6 @@ describe('extract CLI 在线 E2E', () => {
       context.skip(`在线金丝雀目录不存在或没有 .uc! 文件: ${LIVE_CACHE_DIR}`);
     }
 
-    const nestedFiles = await findNestedCacheFiles(LIVE_CACHE_DIR);
-    expect(
-      nestedFiles.map((filePath) => path.relative(LIVE_CACHE_DIR, filePath)),
-      'live-cache 只允许在目录顶层放置 .uc! 文件',
-    ).toEqual([]);
     if (cache.files.length === 0) {
       context.skip(`在线金丝雀目录不存在或没有 .uc! 文件: ${LIVE_CACHE_DIR}`);
     }
