@@ -64,19 +64,17 @@ export async function fetchSongInfo(id: string): Promise<SongInfo> {
   const responseUrl = res.url || requestUrl;
   const status = `${res.status}${res.statusText ? ` ${res.statusText}` : ''}`;
   const contentType = res.headers.get('content-type') || '未知';
+  const responseContext = `歌曲 ID=${id}; HTTP=${status}; content-type="${contentType}"; URL=${responseUrl}`;
   if (!res.ok) {
-    throw new Error(
-      `歌曲信息请求失败: 歌曲 ID=${id}; HTTP=${status}; content-type="${contentType}"; URL=${responseUrl}`,
-    );
+    throw new Error(`歌曲信息请求失败: ${responseContext}`);
   }
 
   const html = await res.text();
+  const pageContext = `${responseContext}; 响应长度=${Buffer.byteLength(html, 'utf8')} 字节`;
   const $ = cheerio.load(html);
   const cnt = $('.cnt');
   if (!cnt.length) {
-    throw new Error(
-      `歌曲信息页面解析失败: 歌曲 ID=${id}; HTTP=${status}; content-type="${contentType}"; URL=${responseUrl}; 响应长度=${Buffer.byteLength(html, 'utf8')} 字节; 未找到歌曲信息区域 .cnt`,
-    );
+    throw new Error(`歌曲信息页面解析失败: ${pageContext}; 未找到歌曲信息区域 .cnt`);
   }
 
   const title = cnt.find('.tit em').text().trim();
@@ -91,7 +89,7 @@ export async function fetchSongInfo(id: string): Promise<SongInfo> {
   if (!artists.length) missingFields.push('歌手选择器 p.des:first a.s-fc7/span.s-fc7');
   if (missingFields.length) {
     throw new Error(
-      `歌曲信息页面解析失败: 歌曲 ID=${id}; HTTP=${status}; content-type="${contentType}"; URL=${responseUrl}; 响应长度=${Buffer.byteLength(html, 'utf8')} 字节; 缺少必要字段: ${missingFields.join(', ')}`,
+      `歌曲信息页面解析失败: ${pageContext}; 缺少必要字段: ${missingFields.join(', ')}`,
     );
   }
 
