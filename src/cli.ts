@@ -127,6 +127,7 @@ function createProgram(): Command {
       let initialFiles = 0;
       let initialScanComplete = false;
       let activeTasks = 0;
+      let taskSequence = 0;
       const watcher = chokidar.watch(opts.cache, {
         persistent: true,
         ignoreInitial: false,
@@ -135,6 +136,8 @@ function createProgram(): Command {
 
       watcher.on('add', async (f) => {
         if (!f.endsWith('.uc!')) return;
+        const batch = initialScanComplete ? '实时新增' : '初始扫描';
+        const taskId = ++taskSequence;
         if (!initialScanComplete) initialFiles++;
         activeTasks++;
 
@@ -143,7 +146,8 @@ function createProgram(): Command {
             outputDir: opts.output,
             processed,
             force: opts.force,
-            onWarning: (message) => log.warn(`[活动任务=${activeTasks}] ${message}`),
+            onWarning: (message) =>
+              log.warn(`[任务=${taskId}; 批次=${batch}; 活动任务=${activeTasks}] ${message}`),
           });
           if (r.skipped) {
             log.info(`跳过: ${r.path || ''}`);

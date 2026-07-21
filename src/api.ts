@@ -79,6 +79,22 @@ export async function fetchSongInfo(id: string): Promise<SongInfo> {
     );
   }
 
+  const title = cnt.find('.tit em').text().trim();
+  const artists = cnt
+    .find('p.des')
+    .first()
+    .find('a.s-fc7, span.s-fc7')
+    .toArray()
+    .map((el) => $(el).text().trim());
+  const missingFields: string[] = [];
+  if (!title) missingFields.push('标题选择器 .tit em');
+  if (!artists.length) missingFields.push('歌手选择器 p.des:first a.s-fc7/span.s-fc7');
+  if (missingFields.length) {
+    throw new Error(
+      `歌曲信息页面解析失败: 歌曲 ID=${id}; HTTP=${status}; content-type="${contentType}"; URL=${responseUrl}; 响应长度=${Buffer.byteLength(html, 'utf8')} 字节; 缺少必要字段: ${missingFields.join(', ')}`,
+    );
+  }
+
   const jsonLd = $('script[type="application/ld+json"]').html();
   let year = '';
   if (jsonLd)
@@ -88,13 +104,8 @@ export async function fetchSongInfo(id: string): Promise<SongInfo> {
 
   return {
     id,
-    title: cnt.find('.tit em').text().trim(),
-    artists: cnt
-      .find('p.des')
-      .first()
-      .find('a.s-fc7, span.s-fc7')
-      .toArray()
-      .map((el) => $(el).text().trim()),
+    title,
+    artists,
     album: cnt.find('p.des').eq(1).find('a.s-fc7, span.s-fc7').text().trim(),
     cover: $('.cvrwrap img').attr('data-src') || $('.cvrwrap img').attr('src') || '',
     year,
