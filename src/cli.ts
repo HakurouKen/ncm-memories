@@ -85,6 +85,7 @@ function createProgram(): Command {
           outputDir: opts.output,
           processed,
           force: opts.force,
+          onWarning: (message) => log.warn(`[${i + 1}/${files.length}] ${message}`),
         });
         if (r.ok) {
           if (r.skipped) {
@@ -123,6 +124,9 @@ function createProgram(): Command {
       }
 
       const processed = new Set<string>();
+      let initialFiles = 0;
+      let initialScanComplete = false;
+      let activeTasks = 0;
       const watcher = chokidar.watch(opts.cache, {
         persistent: true,
         ignoreInitial: false,
@@ -131,18 +135,31 @@ function createProgram(): Command {
 
       watcher.on('add', async (f) => {
         if (!f.endsWith('.uc!')) return;
-        const r = await processFile(f, {
-          outputDir: opts.output,
-          processed,
-          force: opts.force,
-        });
-        if (r.skipped) {
-          log.info(`跳过: ${r.path || ''}`);
-        } else if (r.ok) {
-          log.success(r.path || '已处理');
-        } else {
-          log.error(r.error || '未知错误');
+        if (!initialScanComplete) initialFiles++;
+        activeTasks++;
+
+        try {
+          const r = await processFile(f, {
+            outputDir: opts.output,
+            processed,
+            force: opts.force,
+            onWarning: (message) => log.warn(`[活动任务=${activeTasks}] ${message}`),
+          });
+          if (r.skipped) {
+            log.info(`跳过: ${r.path || ''}`);
+          } else if (r.ok) {
+            log.success(r.path || '已处理');
+          } else {
+            log.error(r.error || '未知错误');
+          }
+        } finally {
+          activeTasks--;
         }
+      });
+
+      watcher.on('ready', () => {
+        initialScanComplete = true;
+        log.info(`初始扫描完成: 发现 ${initialFiles} 个缓存文件，当前活动任务 ${activeTasks}`);
       });
 
       const cleanup = () => {

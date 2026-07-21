@@ -8,6 +8,10 @@ describe('api', () => {
   it('fetches song info', async () => {
     vi.mocked(fetch).mockResolvedValueOnce({
       ok: true,
+      status: 200,
+      statusText: 'OK',
+      url: 'https://music.163.com/song?id=123',
+      headers: new Headers({ 'content-type': 'text/html; charset=utf-8' }),
       text: () =>
         Promise.resolve(`
         <div class="cnt"><div class="tit"><em>Test</em></div>
@@ -24,6 +28,10 @@ describe('api', () => {
   it('fetches song info from span elements', async () => {
     vi.mocked(fetch).mockResolvedValueOnce({
       ok: true,
+      status: 200,
+      statusText: 'OK',
+      url: 'https://music.163.com/song?id=456',
+      headers: new Headers({ 'content-type': 'text/html; charset=utf-8' }),
       text: () =>
         Promise.resolve(`
         <div class="cnt"><div class="tit"><em>Span Song</em></div>

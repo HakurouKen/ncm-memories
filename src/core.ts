@@ -174,6 +174,23 @@ export interface ProcessOptions {
   processed: Set<string>;
   /** 强制覆盖已存在的文件 */
   force?: boolean;
+  /** 记录不阻断处理流程的诊断警告 */
+  onWarning?: (message: string) => void;
+}
+
+/** 格式化异常及其 cause 链，避免丢失底层网络错误 */
+function formatError(error: unknown): string {
+  const describe = (value: unknown): string =>
+    value instanceof Error ? `${value.name}: ${value.message}` : String(value);
+  const details = [describe(error)];
+  let cause = error instanceof Error ? error.cause : undefined;
+
+  while (cause !== undefined) {
+    details.push(describe(cause));
+    cause = cause instanceof Error ? cause.cause : undefined;
+  }
+
+  return details.map((detail, index) => (index === 0 ? detail : `原因链=${detail}`)).join('; ');
 }
 
 /** 处理单个缓存文件：解密、转换、打标签、保存 */
@@ -181,7 +198,7 @@ export async function processFile(
   filePath: string,
   options: ProcessOptions,
 ): Promise<ProcessResult> {
-  const { outputDir, processed, force = false } = options;
+  const { outputDir, processed, force = false, onWarning } = options;
 
   try {
     const decrypted = await decryptCacheFile(filePath);
@@ -190,7 +207,10 @@ export async function processFile(
     let info: SongInfo;
     try {
       info = await fetchSongInfo(decrypted.songId);
-    } catch {
+    } catch (error) {
+      onWarning?.(
+        `获取歌曲信息失败: 歌曲 ID=${decrypted.songId}; 缓存=${filePath}; 原因=${formatError(error)}; 将使用 Unknown 占位元数据`,
+      );
       info = {
         id: decrypted.songId,
         title: decrypted.songId,

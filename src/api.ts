@@ -57,13 +57,27 @@ export interface SongInfo {
 }
 
 export async function fetchSongInfo(id: string): Promise<SongInfo> {
-  const res = await fetch(`https://music.163.com/song?id=${id}`, {
+  const requestUrl = `https://music.163.com/song?id=${id}`;
+  const res = await fetch(requestUrl, {
     headers: { 'User-Agent': userAgent.toString() },
   });
+  const responseUrl = res.url || requestUrl;
+  const status = `${res.status}${res.statusText ? ` ${res.statusText}` : ''}`;
+  const contentType = res.headers.get('content-type') || '未知';
+  if (!res.ok) {
+    throw new Error(
+      `歌曲信息请求失败: 歌曲 ID=${id}; HTTP=${status}; content-type="${contentType}"; URL=${responseUrl}`,
+    );
+  }
+
   const html = await res.text();
   const $ = cheerio.load(html);
   const cnt = $('.cnt');
-  if (!cnt.length) throw new Error('歌曲未找到');
+  if (!cnt.length) {
+    throw new Error(
+      `歌曲信息页面解析失败: 歌曲 ID=${id}; HTTP=${status}; content-type="${contentType}"; URL=${responseUrl}; 响应长度=${Buffer.byteLength(html, 'utf8')} 字节; 未找到歌曲信息区域 .cnt`,
+    );
+  }
 
   const jsonLd = $('script[type="application/ld+json"]').html();
   let year = '';
