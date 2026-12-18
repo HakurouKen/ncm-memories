@@ -44,11 +44,13 @@ ncm-memories extract -c /path/to/cache -o /path/to/output
 # 强制覆盖已存在的文件
 ncm-memories extract -f
 
-# 前台监听模式（实时处理新缓存）
+# 前台监听模式（处理已有和新增缓存）
 ncm-memories watch
+ncm-memories watch --skip-existing    # 只处理新增缓存
 
 # 后台守护进程模式
 ncm-memories start                    # 启动守护进程
+ncm-memories start --skip-existing    # 后台只处理新增缓存
 ncm-memories stop                     # 停止守护进程
 ncm-memories start -l ~/music.log     # 指定日志文件
 ```
@@ -57,12 +59,12 @@ ncm-memories start -l ~/music.log     # 指定日志文件
 
 ## 命令
 
-| 命令      | 说明                             |
-| --------- | -------------------------------- |
-| `extract` | 一次性提取所有缓存文件           |
-| `watch`   | 前台监听缓存目录，实时处理新文件 |
-| `start`   | 后台启动监听（守护进程）         |
-| `stop`    | 停止后台监听                     |
+| 命令      | 说明                     |
+| --------- | ------------------------ |
+| `extract` | 一次性提取所有缓存文件   |
+| `watch`   | 前台监听缓存目录         |
+| `start`   | 后台启动监听（守护进程） |
+| `stop`    | 停止后台监听             |
 
 ### 通用选项
 
@@ -71,6 +73,14 @@ ncm-memories start -l ~/music.log     # 指定日志文件
 | `-c, --cache <path>`  | 缓存目录         | 系统默认缓存目录                |
 | `-o, --output <path>` | 输出目录         | 系统音乐目录下的 `NCM Memories` |
 | `-f, --force`         | 覆盖已存在的文件 | `false`                         |
+
+### watch 和 start 命令选项
+
+`watch` 和 `start` 默认会处理启动时已有的缓存文件，并继续处理新增缓存。
+
+| 选项              | 说明                       | 默认值  |
+| ----------------- | -------------------------- | ------- |
+| `--skip-existing` | 跳过启动时已存在的缓存文件 | `false` |
 
 ### start 命令选项
 

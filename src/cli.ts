@@ -109,6 +109,7 @@ function createProgram(): Command {
     .option('-c, --cache <path>', '缓存目录', getDefaultCacheDir())
     .option('-o, --output <path>', '输出目录', defaultOutputDir)
     .option('-f, --force', '覆盖已存在的文件', false)
+    .option('--skip-existing', '跳过启动时已存在的缓存文件', false)
     .action(async (opts) => {
       const isDaemon = process.env.NCM_DAEMON === '1';
       const log = isDaemon ? createDaemonLogger() : new Logger();
@@ -130,7 +131,7 @@ function createProgram(): Command {
       let taskSequence = 0;
       const watcher = chokidar.watch(opts.cache, {
         persistent: true,
-        ignoreInitial: false,
+        ignoreInitial: opts.skipExisting,
         awaitWriteFinish: { stabilityThreshold: 2000, pollInterval: 100 },
       });
 
@@ -163,6 +164,10 @@ function createProgram(): Command {
 
       watcher.on('ready', () => {
         initialScanComplete = true;
+        if (opts.skipExisting) {
+          log.info('初始扫描完成，已跳过启动时已有的缓存文件');
+          return;
+        }
         log.info(`初始扫描完成: 发现 ${initialFiles} 个缓存文件，当前活动任务 ${activeTasks}`);
       });
 
@@ -186,6 +191,7 @@ function createProgram(): Command {
     .option('-o, --output <path>', '输出目录', defaultOutputDir)
     .option('-l, --log <path>', '日志文件路径', DEFAULT_LOG_PATH)
     .option('-f, --force', '覆盖已存在的文件', false)
+    .option('--skip-existing', '跳过启动时已存在的缓存文件', false)
     .action(async (opts) => {
       const log = new Logger();
       const existingPid = getDaemonPid();
@@ -211,6 +217,7 @@ function createProgram(): Command {
           '-o',
           outputDir,
           ...(opts.force ? ['-f'] : []),
+          ...(opts.skipExisting ? ['--skip-existing'] : []),
         ],
         {
           detached: true,
