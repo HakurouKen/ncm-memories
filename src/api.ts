@@ -56,6 +56,78 @@ export interface SongInfo {
   year: string;
 }
 
+async function fetchSongDetails(id: string): Promise<SongInfo> {
+  const url = `https://music.163.com/api/song/detail/?ids=${encodeURIComponent(`[${id}]`)}`;
+  const res = await fetch(url, {
+    headers: { 'User-Agent': userAgent.toString() },
+    signal: AbortSignal.timeout(10_000),
+  });
+  const context = `歌曲 ID=${id}; HTTP=${res.status}`;
+  if (!res.ok) throw new Error(`歌曲详情请求失败: ${context}`);
+
+  // 接口有时以 text/plain 返回 JSON，直接解析响应正文。
+  const data: unknown = await res.json();
+  if (
+    !data ||
+    typeof data !== 'object' ||
+    !('code' in data) ||
+    data.code !== 200 ||
+    !('songs' in data) ||
+    !Array.isArray(data.songs)
+  ) {
+    throw new Error(`歌曲详情响应无效: ${context}`);
+  }
+
+  const song: unknown = data.songs.find(
+    (entry: unknown) =>
+      entry &&
+      typeof entry === 'object' &&
+      'id' in entry &&
+      (typeof entry.id === 'string' || typeof entry.id === 'number') &&
+      String(entry.id) === id,
+  );
+  if (
+    !song ||
+    typeof song !== 'object' ||
+    !('name' in song) ||
+    typeof song.name !== 'string' ||
+    !song.name.trim() ||
+    !('artists' in song) ||
+    !Array.isArray(song.artists)
+  ) {
+    throw new Error(`未找到匹配的歌曲详情: ${context}`);
+  }
+  const artists = song.artists.flatMap((artist: unknown) =>
+    artist &&
+    typeof artist === 'object' &&
+    'name' in artist &&
+    typeof artist.name === 'string' &&
+    artist.name.trim()
+      ? [artist.name.trim()]
+      : [],
+  );
+  if (!artists.length) throw new Error(`歌曲详情缺少歌手信息: ${context}`);
+
+  const album = 'album' in song && song.album && typeof song.album === 'object' ? song.album : {};
+  const published =
+    'publishTime' in album && typeof album.publishTime === 'number' && album.publishTime > 0
+      ? new Date(album.publishTime)
+      : null;
+  return {
+    id,
+    title: song.name.trim(),
+    artists,
+    album: 'name' in album && typeof album.name === 'string' ? album.name.trim() : '',
+    cover: 'picUrl' in album && typeof album.picUrl === 'string' ? album.picUrl : '',
+    year: published && !Number.isNaN(published.getTime()) ? String(published.getUTCFullYear()) : '',
+  };
+}
+
+/** 获取歌曲元数据，歌曲页返回 JSON 时尝试歌曲详情接口。
+ * @param id 网易云音乐歌曲 ID。
+ * @returns 歌名、歌手、专辑、封面和发行年份。
+ * @throws 无法取得或解析歌曲元数据时抛出错误。
+ */
 export async function fetchSongInfo(id: string): Promise<SongInfo> {
   const requestUrl = `https://music.163.com/song?id=${id}`;
   const res = await fetch(requestUrl, {
@@ -65,6 +137,14 @@ export async function fetchSongInfo(id: string): Promise<SongInfo> {
   const status = `${res.status}${res.statusText ? ` ${res.statusText}` : ''}`;
   const contentType = res.headers.get('content-type') || '未知';
   const responseContext = `歌曲 ID=${id}; HTTP=${status}; content-type="${contentType}"; URL=${responseUrl}`;
+  if (contentType.toLowerCase().includes('application/json') && /^[0-9]+$/.test(id)) {
+    await res.body?.cancel();
+    try {
+      return await fetchSongDetails(id);
+    } catch (cause) {
+      throw new Error(`歌曲信息页面返回 JSON，且详情查询失败: ${responseContext}`, { cause });
+    }
+  }
   if (!res.ok) {
     throw new Error(`歌曲信息请求失败: ${responseContext}`);
   }

@@ -52,6 +52,56 @@ describe('api', () => {
     });
   });
 
+  it('uses song details when the song page returns a JSON error', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(Response.json({ code: 503, message: '服务暂不可用' }))
+      .mockResolvedValueOnce(
+        Response.json({
+          code: 200,
+          songs: [
+            {
+              id: 1490098724,
+              name: '虹',
+              artists: [{ name: '菅田将暉' }],
+              album: {
+                name: '虹',
+                picUrl: 'https://example.com/cover.jpg',
+                publishTime: 1606233600000,
+              },
+            },
+          ],
+        }),
+      );
+
+    await expect(fetchSongInfo('1490098724')).resolves.toEqual({
+      id: '1490098724',
+      title: '虹',
+      artists: ['菅田将暉'],
+      album: '虹',
+      cover: 'https://example.com/cover.jpg',
+      year: '2020',
+    });
+    expect(vi.mocked(fetch).mock.calls[1]?.[0]).toBe(
+      'https://music.163.com/api/song/detail/?ids=%5B1490098724%5D',
+    );
+  });
+
+  it('rejects song details for a different ID and retains the page error', async () => {
+    vi.mocked(fetch)
+      .mockResolvedValueOnce(Response.json({ code: 503 }))
+      .mockResolvedValueOnce(
+        Response.json({
+          code: 200,
+          songs: [{ id: 2, name: '其他歌曲', artists: [{ name: '歌手' }] }],
+        }),
+      );
+
+    await expect(fetchSongInfo('1')).rejects.toMatchObject({
+      message: expect.stringContaining('content-type="application/json"'),
+      cause: expect.objectContaining({ message: expect.stringContaining('歌曲 ID=1') }),
+    });
+  });
+
   it('merges lyrics', () => {
     const merged = mergeLyrics('[00:01.00]Hello', '[00:01.00]你好');
     expect(merged).toContain('Hello');
