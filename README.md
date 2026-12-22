@@ -2,8 +2,6 @@
 
 提取网易云音乐缓存文件，自动转换为 MP3 并填充 ID3 标签和歌词。
 
-> 本项目由 [opencode](https://github.com/anomalyco/opencode) + [oh-my-opencode](https://github.com/code-yeongyu/oh-my-opencode/) 生成。
-
 ## 功能
 
 - 解密 `.uc!` 缓存文件（XOR 解密）
@@ -123,10 +121,10 @@ import {
   fetchSongInfo,
   fetchLyrics,
   writeId3Tags,
-} from 'ncm-memories';
+} from "ncm-memories";
 
 // 解密缓存文件
-const { songId, bitrate, data } = await decryptCacheFile('path/to/file.uc!');
+const { songId, bitrate, data } = await decryptCacheFile("path/to/file.uc!");
 
 // 检测格式
 const format = detectAudioFormat(data); // 'mp3' | 'flac' | 'm4a'
@@ -143,7 +141,7 @@ const lyrics = await fetchLyrics(songId);
 // 写入 ID3 标签
 const tagged = await writeId3Tags(mp3Buffer, {
   title: info.title,
-  artist: info.artists.join(', '),
+  artist: info.artists.join(", "),
   album: info.album,
   year: info.year,
 });
